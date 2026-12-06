@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.abbas.debts",
+    "sha256_cert_fingerprints": ["50:50:C9:D7:79:97:4F:B6:74:C0:AE:6A:77:1F:8B:27:9B:7D:4D:9E:2E:BC:D8:60:38:D1:99:8E:E6:5C:AD:7A"]
+  }
+}]
