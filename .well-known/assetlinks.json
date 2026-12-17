@@ -1,15 +1,38 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.abbas.debts",
-    "sha256_cert_fingerprints": ["50:50:C9:D7:79:97:4F:B6:74:C0:AE:6A:77:1F:8B:27:9B:7D:4D:9E:2E:BC:D8:60:38:D1:99:8E:E6:5C:AD:7A"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.abbas.debts",
+      "sha256_cert_fingerprints": [
+        "50:50:C9:D7:79:97:4F:B6:74:C0:AE:6A:77:1F:8B:27:9B:7D:4D:9E:2E:BC:D8:60:38:D1:99:8E:E6:5C:AD:7A"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.abbas.arbah",
+      "sha256_cert_fingerprints": [
+        "08:B8:8F:20:0D:C5:D7:0F:4F:F1:31:2A:4D:3E:74:F2:E0:9F:FD:6E:01:C2:84:68:43:69:36:9A:E7:CE:11:88"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.abbas.questions",
+      "sha256_cert_fingerprints": [
+        "67:03:53:96:56:41:1B:82:DE:0A:0D:63:73:1E:05:6B:B8:98:58:EB:66:06:57:FB:95:AB:03:85:5C:45:6F:FB"
+      ]
+    }
   }
-},{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.abbas.arbah",
-    "sha256_cert_fingerprints": ["08:B8:8F:20:0D:C5:D7:0F:4F:F1:31:2A:4D:3E:74:F2:E0:9F:FD:6E:01:C2:84:68:43:69:36:9A:E7:CE:11:88"]
-  }
-}]
+]
