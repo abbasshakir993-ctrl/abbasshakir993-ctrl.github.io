@@ -263,34 +263,39 @@ function gErr(status,t){
   return 'صار خطأ من Gemini ('+status+'). جرب مرة ثانية.'+tail;
 }
 const cleanKey=k=>(k||'').replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/^.*?(AIza)/,'$1');
-async function pickModel(key){
-  const cached=LS.get('model','');if(cached)return cached;
-  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key))}catch{return 'gemini-flash-latest'}
+async function listModels(key){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
   if(!r.ok)throw new Error(gErr(r.status,await r.text()));
   const j=await r.json();
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
-    .filter(n=>/^gemini-[\d.]+-flash$/.test(n)||n==='gemini-flash-latest');
-  const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[0,0])[1]);
+    .filter(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n));
+  const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[0,0])[1])-(n.includes('lite')?0.01:0);
   ms.sort((a,b)=>ver(b)-ver(a));
-  const pick=ms.find(n=>n!=='gemini-flash-latest')||ms[0]||'gemini-flash-latest';
-  LS.set('model',pick);return pick;
+  return ms;
 }
 const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
 async function readGemini(){
   const key=cleanKey(LS.get('key',''));
   if(!key)throw new Error('ماكو مفتاح Gemini. افتح الإعدادات ⚙ وحطه.');
   status('دا أقرا الصور بذكاء Gemini… (ثواني)',{pct:.3});
-  let model=await pickModel(key);
   const parts=[{text:PROMPT}];
   for(const p of photos)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(p.blob)}});
-  status('دا أقرا الصور بذكاء Gemini… (ثواني)',{pct:.6});
   const call=m=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
-  let r=await call(model);
-  if(r.status===404){LS.set('model','');model='gemini-flash-latest';r=await call(model)}
-  if(!r.ok){
-    throw new Error(gErr(r.status,await r.text()));
+  // try the model that worked last time, then every flash model this key can use, newest first
+  const listed=await listModels(key);
+  const cached=LS.get('model','');
+  const tries=[...new Set([cached,...listed,'gemini-flash-latest','gemini-2.5-flash'].filter(Boolean))];
+  let r,lastErr='';
+  for(let i=0;i<tries.length;i++){
+    status(`دا أقرا الصور بذكاء Gemini… (${tries[i]})`,{pct:.3+.6*i/tries.length});
+    try{r=await call(tries[i])}catch(e){throw new Error('ما كدرت أوصل لـ Gemini. تأكد من النت وجرب مرة ثانية.\n('+e.message+')')}
+    if(r.ok){LS.set('model',tries[i]);break}
+    const t=await r.text();lastErr=gErr(r.status,t);
+    if(/API_KEY_INVALID|API key not valid|location is not supported/i.test(t))throw new Error(lastErr);
+    r=null; // 404 / 429 / 403 / 5xx on this model: try the next one
   }
+  if(!r)throw new Error(lastErr||'صار خطأ من Gemini. جرب مرة ثانية.');
   const j=await r.json();
   const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
   let out;try{out=JSON.parse(txt.replace(/^```json|```$/g,'').trim())}catch{out={html:textToHtml(txt)}}
@@ -319,7 +324,7 @@ $('#readBtn').onclick=async()=>{
     let out;
     if(engine()==='gemini'){
       try{out=await readGemini()}
-      catch(e){if(LS.get('engine','auto')==='auto'&&(e instanceof TypeError||/^صار خطأ|^خلص حد/.test(e.message))){toast('Gemini ما اشتغل، دا أجرب القراءة المجانية');out=await readFree()}else throw e}
+      catch(e){throw e} // never fall back silently: free reading garbles handwriting
     }else out=await readFree();
     fill(out);
     if(out.free)status('خلصت بالقراءة المجانية. إذا النص طلع غلط أو كلام غريب، فالورقة بخط اليد وتحتاج مفتاح Gemini ⚙ حتى تنقرا صح.',{err:true});
