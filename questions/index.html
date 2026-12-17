@@ -45,7 +45,7 @@ main{padding:16px}
 .thumb img{width:100%;height:100%;object-fit:cover}
 .thumb b{position:absolute;top:4px;right:4px;background:var(--ink);color:#fff;border-radius:8px;font-size:12px;padding:0 7px}
 .thumb button{position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);cursor:pointer;font-size:18px;line-height:1}
-.status{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}
+.status{white-space:pre-line;overflow-wrap:anywhere;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}
 .status.err{background:#fdecea;color:var(--red)}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .3s}
@@ -251,27 +251,36 @@ const PROMPT=`أنت تنسخ ورقة أسئلة امتحان مدرسية من
 - html: باقي الورقة بـ HTML بسيط فقط: <p class="q"> لسطر عنوان كل سؤال (مثل س١: ...)، <p> للفروع والنصوص، <ol>/<li> للخيارات المرقمة، <table> للجداول، <b> و<u> عند الحاجة. الفراغات المطلوب ملؤها اكتبها نقاطاً ......... . لا تضع أي style أو صور.
 - foot: عبارة الختام مثل "مع تمنياتنا بالنجاح" واسم المدرس إن وجدت.
 إذا الصور أكثر من وحدة فهي صفحات متتالية لنفس الورقة.`;
+function gErr(status,t){
+  let m='';try{const j=JSON.parse(t);m=j.error?.message||'';t=JSON.stringify(j.error?.details||'')+m}catch{m=t.slice(0,200)}
+  const tail=m?'\n('+m.slice(0,180)+')':'';
+  if(/API_KEY_INVALID|API key not valid|API key expired/i.test(t))return 'مفتاح Gemini غلط أو منتهي. انسخه مرة ثانية كامل من aistudio.google.com/apikey والصقه بالإعدادات ⚙'+tail;
+  if(/location is not supported|FAILED_PRECONDITION/i.test(t))return 'Google ما تسمح باستخدام Gemini من بلدك حالياً (المنطقة غير مدعومة). استخدم القراءة المجانية للمطبوع.'+tail;
+  if(/SERVICE_DISABLED|has not been used|is disabled/i.test(t))return 'المفتاح صحيح بس خدمة Gemini مو مفعّلة لمشروعه. سوي مفتاح جديد من aistudio.google.com/apikey بزر Create API key.'+tail;
+  if(/API_KEY_HTTP_REFERRER_BLOCKED|referer|API_KEY_.*BLOCKED/i.test(t))return 'المفتاح عليه قيود تمنعه يشتغل من هذا الموقع. سوي مفتاح جديد بدون قيود من aistudio.google.com/apikey'+tail;
+  if(status===429||/RESOURCE_EXHAUSTED|quota/i.test(t))return 'خلص حد الاستخدام المجاني لهسه. انتظر دقيقة وجرب مرة ثانية.'+tail;
+  if(status===403||/PERMISSION_DENIED/i.test(t))return 'Google رفضت الطلب (صلاحية). سوي مفتاح جديد من aistudio.google.com/apikey وجرب.'+tail;
+  return 'صار خطأ من Gemini ('+status+'). جرب مرة ثانية.'+tail;
+}
+const cleanKey=k=>(k||'').replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/^.*?(AIza)/,'$1');
 async function pickModel(key){
   const cached=LS.get('model','');if(cached)return cached;
-  try{
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
-    if(r.ok){const j=await r.json();
-      const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
-        .filter(n=>/^gemini-[\d.]+-flash$|^gemini-[\d.]+-flash-(\d{3,})?$/.test(n)||n==='gemini-flash-latest');
-      const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[0,0])[1]);
-      ms.sort((a,b)=>ver(b)-ver(a));
-      const pick=ms.find(n=>n!=='gemini-flash-latest')||ms[0];
-      if(pick){LS.set('model',pick);return pick}
-    }else if(r.status===400||r.status===403){throw new Error('KEY')}
-  }catch(e){if(e.message==='KEY')throw e}
-  return 'gemini-flash-latest';
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key))}catch{return 'gemini-flash-latest'}
+  if(!r.ok)throw new Error(gErr(r.status,await r.text()));
+  const j=await r.json();
+  const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
+    .filter(n=>/^gemini-[\d.]+-flash$/.test(n)||n==='gemini-flash-latest');
+  const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[0,0])[1]);
+  ms.sort((a,b)=>ver(b)-ver(a));
+  const pick=ms.find(n=>n!=='gemini-flash-latest')||ms[0]||'gemini-flash-latest';
+  LS.set('model',pick);return pick;
 }
 const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
 async function readGemini(){
-  const key=LS.get('key','');
+  const key=cleanKey(LS.get('key',''));
   if(!key)throw new Error('ماكو مفتاح Gemini. افتح الإعدادات ⚙ وحطه.');
   status('دا أقرا الصور بذكاء Gemini… (ثواني)',{pct:.3});
-  let model;try{model=await pickModel(key)}catch{throw new Error('مفتاح Gemini غلط. تأكد منه بالإعدادات ⚙')}
+  let model=await pickModel(key);
   const parts=[{text:PROMPT}];
   for(const p of photos)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(p.blob)}});
   status('دا أقرا الصور بذكاء Gemini… (ثواني)',{pct:.6});
@@ -280,10 +289,7 @@ async function readGemini(){
   let r=await call(model);
   if(r.status===404){LS.set('model','');model='gemini-flash-latest';r=await call(model)}
   if(!r.ok){
-    const t=await r.text();
-    if(r.status===429)throw new Error('خلص حد الاستخدام المجاني لهسه. انتظر دقيقة وجرب، أو استخدم القراءة المجانية من الإعدادات.');
-    if(r.status===400&&/API key/i.test(t))throw new Error('مفتاح Gemini غلط. تأكد منه بالإعدادات ⚙');
-    throw new Error('صار خطأ من Gemini ('+r.status+'). جرب مرة ثانية.');
+    throw new Error(gErr(r.status,await r.text()));
   }
   const j=await r.json();
   const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
@@ -313,7 +319,7 @@ $('#readBtn').onclick=async()=>{
     let out;
     if(engine()==='gemini'){
       try{out=await readGemini()}
-      catch(e){if(LS.get('engine','auto')==='auto'&&!/مفتاح/.test(e.message)){toast('Gemini ما اشتغل، دا أجرب القراءة المجانية');out=await readFree()}else throw e}
+      catch(e){if(LS.get('engine','auto')==='auto'&&(e instanceof TypeError||/^صار خطأ|^خلص حد/.test(e.message))){toast('Gemini ما اشتغل، دا أجرب القراءة المجانية');out=await readFree()}else throw e}
     }else out=await readFree();
     fill(out);
     if(out.free)status('خلصت بالقراءة المجانية. إذا النص طلع غلط أو كلام غريب، فالورقة بخط اليد وتحتاج مفتاح Gemini ⚙ حتى تنقرا صح.',{err:true});
@@ -357,7 +363,7 @@ const openSet=()=>{$('#engSel').value=LS.get('engine','auto');$('#keyIn').value=
 $('#setBtn').onclick=openSet;
 $('#closeSet').onclick=()=>$('#setSheet').hidden=true;
 $('#setSheet').onclick=e=>{if(e.target.id==='setSheet')e.target.hidden=true};
-$('#saveSet').onclick=()=>{const k=$('#keyIn').value.trim();if(k!==LS.get('key',''))LS.set('model','');LS.set('key',k);LS.set('engine',$('#engSel').value);$('#setSheet').hidden=true;showEngine();toast('انحفظت ✓')};
+$('#saveSet').onclick=()=>{const k=cleanKey($('#keyIn').value);if(k&&!/^AIza[\w-]{30,}$/.test(k)){toast('المفتاح لازم يبدي بـ AIza. انسخه كامل.');return}if(k!==LS.get('key',''))LS.set('model','');LS.set('key',k);LS.set('engine',$('#engSel').value);$('#setSheet').hidden=true;showEngine();toast('انحفظت ✓')};
 
 $('#bannerSet').onclick=openSet;
 let deferred=null;
