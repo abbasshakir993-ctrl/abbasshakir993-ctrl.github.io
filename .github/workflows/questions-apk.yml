@@ -1,0 +1,59 @@
+name: questions-apk
+# Builds the Android app (TWA) for /questions/. The signing key is made fresh on the
+# runner and never stored; its fingerprint is written to .well-known/assetlinks.json.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/questions-apk.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - name: Generate Android project
+        run: |
+          mkdir -p /tmp/bw && cd /tmp/bw && npm init -y >/dev/null && npm i @bubblewrap/core@1.28.1
+          VERSION_CODE=${{ github.run_number }} NODE_PATH=/tmp/bw/node_modules node $GITHUB_WORKSPACE/android/build-twa.js /tmp/twa
+      - name: Build APK
+        run: |
+          cd /tmp/twa && chmod +x gradlew
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Sign APK with a key made on the runner
+        run: |
+          PW=$(openssl rand -hex 24)
+          keytool -genkeypair -keystore /tmp/questions.keystore -storepass "$PW" -keypass "$PW" -alias questions -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Questions, C=IQ"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          IN=$(ls /tmp/twa/app/build/outputs/apk/release/*.apk | head -1)
+          $BT/zipalign -f -p 4 "$IN" /tmp/aligned.apk
+          $BT/apksigner sign --ks /tmp/questions.keystore --ks-key-alias questions --ks-pass pass:"$PW" --key-pass pass:"$PW" --out questions.apk /tmp/aligned.apk
+          rm -f /tmp/questions.keystore
+          FP=$(keytool -printcert -jarfile questions.apk | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "FP=$FP" >> $GITHUB_ENV
+      - name: Trust this app in assetlinks.json
+        run: |
+          python3 - <<'PY'
+          import json, os
+          p='.well-known/assetlinks.json'; d=json.load(open(p))
+          d=[x for x in d if x['target'].get('package_name')!='com.abbas.questions']
+          d.append({"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.abbas.questions","sha256_cert_fingerprints":[os.environ['FP']]}})
+          json.dump(d, open(p,'w'), indent=2)
+          PY
+          git config user.name questions-apk-bot
+          git config user.email questions-apk-bot@users.noreply.github.com
+          git add .well-known/assetlinks.json
+          git commit -m "assetlinks: questions app key" || exit 0
+          git push
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view questions-app >/dev/null 2>&1 || gh release create questions-app --title "Questions app" --notes "Download questions.apk and install it on an Android phone."
+          gh release upload questions-app questions.apk --clobber
