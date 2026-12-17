@@ -96,9 +96,15 @@ main{padding:16px}
 <div class="app">
 <header class="top">
   <h1>طباعة الأسئلة<small id="engineLbl">صوّر الورقة وتطلعلك مطبوعة</small></h1>
+  <button class="btn y" id="instBtn" style="min-height:44px">📲 تثبيت</button>
   <button class="ib" id="setBtn" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main>
+  <section class="card" id="keyBanner" style="background:#fff4d4;border-color:#f0d58a" hidden>
+    <h2>⚠️ حتى يقرا خط اليد لازم مفتاح Gemini</h2>
+    <p class="hint" style="color:#5a4300;margin:0 0 10px">بدونه البرنامج يقرا المطبوع بس، وخط اليد يطلع كلام غلط. المفتاح مجاني وياخذ دقيقة.</p>
+    <button class="btn k" id="bannerSet">حط المفتاح هسه</button>
+  </section>
   <section class="card">
     <h2>١. صوّر ورقة الأسئلة</h2>
     <div class="row">
@@ -171,6 +177,18 @@ main{padding:16px}
     </div>
   </div>
 </div>
+<div class="sheetBg" id="instSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="تثبيت التطبيق">
+    <h2>تثبيت التطبيق على التلفون</h2>
+    <ol style="color:var(--ink);font-size:16px;line-height:1.9">
+      <li>لازم تفتح البرنامج بمتصفح <b>Chrome</b> نفسه، مو من داخل تطبيق ثاني. انسخ الرابط وافتحه بـ Chrome:
+        <div class="row" style="margin:6px 0"><input id="instUrl" readonly dir="ltr" style="flex:3;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--soft)"><button class="btn" id="copyUrl" style="flex:1">نسخ</button></div></li>
+      <li>بـ Chrome اضغط الثلاث نقاط <b>⋮</b> فوق على اليمين.</li>
+      <li>اختار <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b>، وبعدين <b>تثبيت</b>.</li>
+    </ol>
+    <div class="row" style="margin-top:14px"><button class="btn" id="closeInst">تمام</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -180,7 +198,7 @@ let photos=[]; // {url, blob}
 const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)};
 function status(txt,{err=false,pct=null}={}){const s=$('#status');s.hidden=!txt;s.classList.toggle('err',err);$('#stTxt').textContent=txt||'';$('#stBar').hidden=pct==null;if(pct!=null)$('#stBar i').style.width=Math.round(pct*100)+'%'}
 function engine(){const e=LS.get('engine','auto'),k=LS.get('key','');return e==='free'?'free':e==='gemini'?'gemini':(k?'gemini':'free')}
-function showEngine(){$('#engineLbl').textContent=engine()==='gemini'?'القراءة بذكاء Gemini (خط يد ومطبوع)':'قراءة مجانية (للمطبوع). للخط اليد حط مفتاح Gemini ⚙'}
+function showEngine(){$('#keyBanner').hidden=!!LS.get('key','');$('#engineLbl').textContent=engine()==='gemini'?'القراءة بذكاء Gemini (خط يد ومطبوع)':'قراءة مجانية (للمطبوع). للخط اليد حط مفتاح Gemini ⚙'}
 
 /* ---------- photos ---------- */
 async function shrink(file,max=2000){
@@ -284,7 +302,7 @@ async function readFree(){
   let text='';
   try{for(page=0;page<photos.length;page++){const {data}=await w.recognize(photos[page].blob);text+=data.text+'\n'}}
   finally{await w.terminate()}
-  return {html:textToHtml(text)};
+  return {html:textToHtml(text),free:true};
 }
 
 /* ---------- read button ---------- */
@@ -298,7 +316,8 @@ $('#readBtn').onclick=async()=>{
       catch(e){if(LS.get('engine','auto')==='auto'&&!/مفتاح/.test(e.message)){toast('Gemini ما اشتغل، دا أجرب القراءة المجانية');out=await readFree()}else throw e}
     }else out=await readFree();
     fill(out);
-    status('خلصت ✓ راجع الورقة تحت وعدّل إذا اكو غلط، بعدين اضغط طباعة.');
+    if(out.free)status('خلصت بالقراءة المجانية. إذا النص طلع غلط أو كلام غريب، فالورقة بخط اليد وتحتاج مفتاح Gemini ⚙ حتى تنقرا صح.',{err:true});
+    else status('خلصت ✓ راجع الورقة تحت وعدّل إذا اكو غلط، بعدين اضغط طباعة.');
     $('#paperCard').scrollIntoView({behavior:'smooth'});
   }catch(e){status(e.message||'صار خطأ، جرب مرة ثانية.',{err:true})}
   btn.disabled=!photos.length;
@@ -340,6 +359,18 @@ $('#closeSet').onclick=()=>$('#setSheet').hidden=true;
 $('#setSheet').onclick=e=>{if(e.target.id==='setSheet')e.target.hidden=true};
 $('#saveSet').onclick=()=>{const k=$('#keyIn').value.trim();if(k!==LS.get('key',''))LS.set('model','');LS.set('key',k);LS.set('engine',$('#engSel').value);$('#setSheet').hidden=true;showEngine();toast('انحفظت ✓')};
 
+$('#bannerSet').onclick=openSet;
+let deferred=null;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone())$('#instBtn').hidden=true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#instBtn').hidden=false});
+addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;toast('تثبت ✓ تلكاه بالشاشة الرئيسية')});
+$('#instBtn').onclick=async()=>{
+  if(deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;if(r.outcome==='accepted')$('#instBtn').hidden=true;return}
+  $('#instUrl').value=location.href.split('#')[0];$('#instSheet').hidden=false};
+$('#closeInst').onclick=()=>$('#instSheet').hidden=true;
+$('#instSheet').onclick=e=>{if(e.target.id==='instSheet')e.target.hidden=true};
+$('#copyUrl').onclick=()=>{navigator.clipboard?.writeText($('#instUrl').value).then(()=>toast('انتسخ ✓ الصقه بـ Chrome'),()=>{$('#instUrl').select()})};
 applyType();load();showEngine();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
