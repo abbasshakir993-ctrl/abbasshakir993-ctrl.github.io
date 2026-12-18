@@ -55,9 +55,6 @@ main{padding:16px}
 /* the paper */
 .paperWrap{background:#d9dad4;border-radius:12px;padding:12px;overflow-x:auto}
 .paper{overflow-wrap:anywhere;background:#fff;color:#000;margin:0 auto;width:100%;max-width:794px;min-height:1000px;padding:28px 30px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-family:Amiri,"Times New Roman",serif;font-size:var(--fs,17px);line-height:var(--lh,1.9)}
-.phead{border:2px solid #000;border-radius:6px;padding:8px 12px;margin-bottom:14px;display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:4px 10px;align-items:center;font-size:.95em}
-.phead .c{text-align:center;font-weight:700;font-size:1.1em}
-.phead .l{text-align:left}
 .f{display:block;min-height:1.6em;outline:none;border-radius:4px}
 .f:empty::before{content:attr(data-ph);color:#aaa}
 .f:focus,#pbody:focus{background:#fffbe6}
@@ -77,9 +74,8 @@ main{padding:16px}
 .sheet input,.sheet select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft);min-height:46px}
 .sheet ol{padding-inline-start:20px;margin:6px 0;color:var(--mute);font-size:14px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;z-index:30;font-size:15px}
-@media (max-width:520px){.paper{padding:18px 14px}.phead{font-size:.8em;padding:6px 8px}}
+@media (max-width:520px){.paper{padding:18px 14px}}
 @media print{
-  .phead{font-size:.95em!important}
   @page{size:A4;margin:12mm}
   body{background:#fff}
   .app>*:not(main),main>*:not(#paperCard){display:none!important}
@@ -131,21 +127,11 @@ main{padding:16px}
       <button class="btn" data-cmd="clear">صفحة جديدة</button>
       <span class="sep"></span>
       <button class="btn k" data-cmd="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>طباعة / PDF</button>
+      <button class="btn y" data-cmd="word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>تحميل Word</button>
     </div>
     <p class="hint" style="margin:-6px 0 10px">تكدر تعدّل أي شي بالورقة بالضغط عليه.</p>
     <div class="paperWrap">
       <div class="paper" id="paper">
-        <div class="phead">
-          <span class="f" contenteditable data-k="ministry" data-ph="وزارة التربية"></span>
-          <span class="f c" contenteditable data-k="school" data-ph="اسم المدرسة"></span>
-          <span class="f l" contenteditable data-k="date" data-ph="التاريخ"></span>
-          <span class="f" contenteditable data-k="subject" data-ph="المادة"></span>
-          <span class="f c" contenteditable data-k="title" data-ph="عنوان الامتحان"></span>
-          <span class="f l" contenteditable data-k="time" data-ph="الوقت"></span>
-          <span class="f" contenteditable data-k="grade" data-ph="الصف والشعبة"></span>
-          <span></span>
-          <span class="f l" contenteditable data-k="student" data-ph="اسم الطالب">اسم الطالب: ..............</span>
-        </div>
         <div id="pbody" contenteditable></div>
         <div class="pfoot f" contenteditable data-k="foot" data-ph="مع تمنياتنا لكم بالنجاح"></div>
       </div>
@@ -258,9 +244,8 @@ function textToHtml(t){
 const PROMPT=`أنت تنسخ ورقة أسئلة امتحان مدرسية من الصور (قد تكون بخط اليد أو مطبوعة، غالباً بالعربي وأحياناً فيها إنكليزي أو رياضيات).
 انسخ النص كما هو حرفياً بدون أن تحل الأسئلة أو تضيف شيئاً من عندك، وصحح فقط أخطاء القراءة الواضحة. حافظ على ترتيب الأسئلة والفروع والخيارات والدرجات.
 أرجع JSON فقط بهذا الشكل:
-{"header":{"ministry":"","school":"","subject":"","title":"","grade":"","date":"","time":""},"html":"","foot":""}
-- header: معلومات رأس الورقة إن وجدت (الوزارة/المديرية، اسم المدرسة، المادة، عنوان الامتحان مثل امتحان نصف السنة، الصف، التاريخ، الوقت). اترك الحقل فارغاً إذا غير موجود.
-- html: باقي الورقة بـ HTML بسيط فقط: <p class="q"> لسطر عنوان كل سؤال (مثل س١: ...)، <p> للفروع والنصوص، <ol>/<li> للخيارات المرقمة، <table> للجداول، <b> و<u> عند الحاجة. الفراغات المطلوب ملؤها اكتبها نقاطاً ......... . لا تضع أي style أو صور.
+{"html":"","foot":""}
+- html: الورقة كلها بـ HTML بسيط فقط: <p class="q"> لسطر عنوان كل سؤال (مثل س١: ...)، <p> للفروع والنصوص، <ol>/<li> للخيارات المرقمة، <table> للجداول، <b> و<u> عند الحاجة. إذا بأعلى الورقة معلومات (اسم المدرسة، المادة، الصف، التاريخ...) اكتبها أسطر <p> عادية بأول الورقة كما هي بدون جداول. الفراغات المطلوب ملؤها اكتبها نقاطاً ......... . لا تضع أي style أو صور.
 - foot: عبارة الختام مثل "مع تمنياتنا بالنجاح" واسم المدرس إن وجدت.
 إذا الصور أكثر من وحدة فهي صفحات متتالية لنفس الورقة.`;
 function gErr(status,t){
@@ -380,8 +365,76 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='bold')document.execCommand('bold');
   if(c==='under')document.execCommand('underline');
   if(c==='clear'&&confirm('تمسح الورقة وتبدي من جديد؟')){$('#pbody').innerHTML='';document.querySelectorAll('.f[data-k]').forEach(el=>{if(!['ministry','school'].includes(el.dataset.k))el.innerHTML=''});photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs();status('');save()}
+  if(c==='word'){document.activeElement?.blur();save();try{downloadWord();toast('انحمّل ملف Word ✓')}catch(e){toast('ما كدرت أسوي ملف Word: '+e.message)}}
   if(c==='print'){document.activeElement?.blur();save();window.print()}
 };
+
+/* ---------- Word (.docx) export: built here, no library ---------- */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+function zip(files){ // stored (no compression) zip
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const [name,text] of files){
+    const n=enc.encode(name),d=enc.encode(text),crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+    parts.push(h,n,d);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+    cen.push(c,n);off+=30+n.length+d.length;
+  }
+  const size=cen.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+const xe=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function docxXml(){
+  const sz=Math.round(fs*1.5); // px -> half-points
+  const line=Math.round(240*lh/1.25);
+  const pPr=(extra='')=>`<w:pPr><w:bidi/><w:spacing w:before="0" w:after="60" w:line="${line}" w:lineRule="auto"/>${extra}</w:pPr>`;
+  const run=(t,f)=>{if(!t)return '';const ar=/[\u0600-\u06FF]/.test(t);
+    const pr=`<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${f.b?'<w:b/><w:bCs/>':''}${f.i?'<w:i/><w:iCs/>':''}${f.u?'<w:u w:val="single"/>':''}${f.sup?'<w:vertAlign w:val="superscript"/>':f.sub?'<w:vertAlign w:val="subscript"/>':''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${ar?'<w:rtl/>':''}`;
+    return `<w:r><w:rPr>${pr}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`};
+  const runs=(node,f)=>{let o='';node.childNodes.forEach(c=>{
+    if(c.nodeType===3){o+=run(c.textContent.replace(/\s+/g,' '),f);return}
+    if(c.nodeType!==1)return;const t=c.tagName;
+    if(t==='BR'){o+='<w:r><w:br/></w:r>';return}
+    o+=runs(c,{...f,b:f.b||t==='B'||t==='STRONG'||c.classList.contains('q'),i:f.i||t==='I'||t==='EM',u:f.u||t==='U',sup:f.sup||t==='SUP',sub:f.sub||t==='SUB'})});return o};
+  const para=(node,f={},extra='',prefix='')=>`<w:p>${pPr(extra)}${prefix?run(prefix,f):''}${runs(node,f)}</w:p>`;
+  const BLOCK=/^(P|DIV|H2|H3|OL|UL|TABLE|LI)$/;
+  function blocks(node,f={}){let o='',inl=document.createElement('span');
+    const flush=()=>{if(inl.textContent.trim()||inl.querySelector('br'))o+=para(inl,f);inl=document.createElement('span')};
+    [...node.childNodes].forEach(c=>{
+      if(c.nodeType!==1||!BLOCK.test(c.tagName)){inl.appendChild(c.cloneNode(true));return}
+      flush();const t=c.tagName;
+      if(t==='H2'||t==='H3')o+=para(c,{...f,b:true,u:true});
+      else if(t==='OL'||t==='UL'){[...c.children].forEach((li,i)=>{o+=para(li,{...f},'<w:ind w:start="360"/>',t==='OL'?`${i+1}- `:'• ')})}
+      else if(t==='TABLE'){
+        const rows=[...c.querySelectorAll('tr')];if(!rows.length)return;
+        const b='<w:top w:val="single" w:sz="6"/><w:start w:val="single" w:sz="6"/><w:bottom w:val="single" w:sz="6"/><w:end w:val="single" w:sz="6"/><w:insideH w:val="single" w:sz="6"/><w:insideV w:val="single" w:sz="6"/>';
+        o+=`<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${b}</w:tblBorders></w:tblPr>`;
+        rows.forEach(r=>{o+='<w:tr>';[...r.children].forEach(td=>{const span=+td.getAttribute('colspan')||1;
+          o+=`<w:tc><w:tcPr>${span>1?`<w:gridSpan w:val="${span}"/>`:''}</w:tcPr>${blocks(td,{...f,b:f.b||td.tagName==='TH'})||'<w:p/>'}</w:tc>`});o+='</w:tr>'});
+        o+='</w:tbl><w:p/>';
+      }
+      else if(c.querySelector('p,div,ol,ul,table,h2,h3'))o+=blocks(c,{...f,b:f.b||c.classList.contains('q')});
+      else o+=para(c,{...f,b:f.b||c.classList.contains('q')});
+    });flush();return o}
+  let body=blocks($('#pbody'));
+  const foot=$('.pfoot').textContent.trim();
+  if(foot)body+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(foot,{b:true})}</w:p>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body||'<w:p/>'}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="680" w:right="680" w:bottom="680" w:left="680" w:header="0" w:footer="0" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;
+}
+function downloadWord(){
+  if(!stripped($('#pbody').innerHTML))throw new Error('الورقة فارغة');
+  const blob=zip([
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/document.xml',docxXml()]]);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  const d=new Date();a.download=`exam-${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}.docx`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 
 /* ---------- settings ---------- */
 const openSet=()=>{$('#engSel').value=LS.get('engine','auto');$('#keyIn').value=LS.get('key','');$('#setSheet').hidden=false};
