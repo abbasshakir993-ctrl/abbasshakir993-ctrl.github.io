@@ -189,6 +189,18 @@ main{padding:16px}
     <div class="row" style="margin-top:14px"><button class="btn" id="closeInst">تمام</button></div>
   </div>
 </div>
+<div class="sheetBg" id="freeSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="ماكو مفتاح Gemini">
+    <h2>⚠️ ماكو مفتاح Gemini</h2>
+    <p style="margin:0 0 8px">بدون المفتاح البرنامج يقرا <b>الكتابة المطبوعة بس</b>.</p>
+    <p style="margin:0 0 8px">إذا الورقة <b>بخط اليد</b> راح تطلع حروف وكلام غلط. حط المفتاح (مجاني وياخذ دقيقة) حتى تنقرا صح.</p>
+    <div class="row" style="margin-top:14px;flex-direction:column">
+      <button class="btn y" data-go="key">حط مفتاح Gemini</button>
+      <button class="btn" data-go="free">الورقة مطبوعة، اقرأها بدون مفتاح</button>
+      <button class="btn" data-go="">إلغاء</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -201,13 +213,13 @@ function engine(){const e=LS.get('engine','auto'),k=LS.get('key','');return e===
 function showEngine(){$('#keyBanner').hidden=!!LS.get('key','');$('#engineLbl').textContent=engine()==='gemini'?'القراءة بذكاء Gemini (خط يد ومطبوع)':'قراءة مجانية (للمطبوع). للخط اليد حط مفتاح Gemini ⚙'}
 
 /* ---------- photos ---------- */
-async function shrink(file,max=2000){
+async function shrink(file,max=3072){
   const img=await createImageBitmap(file).catch(()=>null);
   if(!img)return file;
   const r=Math.min(1,max/Math.max(img.width,img.height));
   const c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  return new Promise(res=>c.toBlob(b=>res(b||file),'image/jpeg',.88));
+  return new Promise(res=>c.toBlob(b=>res(b||file),'image/jpeg',.92));
 }
 async function addFiles(files){
   for(const f of files){if(!f.type.startsWith('image/'))continue;const blob=await shrink(f);photos.push({blob,url:URL.createObjectURL(blob)})}
@@ -268,9 +280,11 @@ async function listModels(key){
   if(!r.ok)throw new Error(gErr(r.status,await r.text()));
   const j=await r.json();
   const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''))
-    .filter(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n));
-  const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[0,0])[1])-(n.includes('lite')?0.01:0);
-  ms.sort((a,b)=>ver(b)-ver(a));
+    .filter(n=>/^gemini-[\d.]+-(pro|flash|flash-lite)$/.test(n));
+  // best at handwriting first: pro, then flash, and the weaker lite models only as a last resort
+  const tier=n=>n.includes('lite')?0:n.includes('pro')?2:1;
+  const ver=n=>parseFloat((n.match(/gemini-([\d.]+)/)||[0,0])[1]);
+  ms.sort((a,b)=>tier(b)-tier(a)||ver(b)-ver(a));
   return ms;
 }
 const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
@@ -285,7 +299,8 @@ async function readGemini(){
   // try the model that worked last time, then every flash model this key can use, newest first
   const listed=await listModels(key);
   const cached=LS.get('model','');
-  const tries=[...new Set([cached,...listed,'gemini-flash-latest','gemini-2.5-flash'].filter(Boolean))];
+  const lite=n=>/lite/.test(n);
+  const tries=[...new Set([...(lite(cached)?[]:[cached]),...listed.filter(n=>!lite(n)),'gemini-flash-latest','gemini-2.5-flash',...listed.filter(lite)].filter(Boolean))];
   let r,lastErr='';
   for(let i=0;i<tries.length;i++){
     status(`دا أقرا الصور بذكاء Gemini… (${tries[i]})`,{pct:.3+.6*i/tries.length});
@@ -309,7 +324,7 @@ async function readFree(){
   status('دا أحمّل القارئ المجاني… (أول مرة ياخذ وقت)',{pct:.05});
   await loadTess();
   let page=0;
-  const w=await Tesseract.createWorker(['ara','eng'],1,{logger:m=>{if(m.status==='recognizing text')status(`دا أقرا الصفحة ${page+1} من ${photos.length}…`,{pct:(page+m.progress)/photos.length})}});
+  const w=await Tesseract.createWorker('ara',1,{logger:m=>{if(m.status==='recognizing text')status(`دا أقرا الصفحة ${page+1} من ${photos.length}…`,{pct:(page+m.progress)/photos.length})}});
   let text='';
   try{for(page=0;page<photos.length;page++){const {data}=await w.recognize(photos[page].blob);text+=data.text+'\n'}}
   finally{await w.terminate()}
@@ -321,6 +336,11 @@ $('#readBtn').onclick=async()=>{
   const btn=$('#readBtn');btn.disabled=true;
   try{
     if(stripped($('#pbody').innerHTML)&&!confirm('الورقة بيها كتابة. تريد تبدلها بالنص الجديد؟')){btn.disabled=false;return}
+    if(engine()==='free'&&!LS.get('key','')){
+      const go=await askFree();
+      if(go==='key'){openSet();btn.disabled=false;return}
+      if(go!=='free'){btn.disabled=false;return}
+    }
     let out;
     if(engine()==='gemini'){
       try{out=await readGemini()}
@@ -371,6 +391,11 @@ $('#setSheet').onclick=e=>{if(e.target.id==='setSheet')e.target.hidden=true};
 $('#saveSet').onclick=()=>{const k=cleanKey($('#keyIn').value);if(k&&!/^AIza[\w-]{30,}$/.test(k)){toast('المفتاح لازم يبدي بـ AIza. انسخه كامل.');return}if(k!==LS.get('key',''))LS.set('model','');LS.set('key',k);LS.set('engine',$('#engSel').value);$('#setSheet').hidden=true;showEngine();toast('انحفظت ✓')};
 
 $('#bannerSet').onclick=openSet;
+function askFree(){return new Promise(res=>{
+  const sh=$('#freeSheet');sh.hidden=false;
+  const done=v=>{sh.hidden=true;sh.onclick=null;res(v)};
+  sh.onclick=e=>{if(e.target===sh)done('');const b=e.target.closest('[data-go]');if(b)done(b.dataset.go)};
+})}
 let deferred=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(standalone())$('#instBtn').hidden=true;
