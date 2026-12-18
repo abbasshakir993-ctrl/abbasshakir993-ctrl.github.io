@@ -75,6 +75,13 @@ main{padding:16px}
 .arch .open b{display:block;overflow-wrap:anywhere}
 .arch .open small{color:var(--mute)}
 .arch .del{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:18px;flex:none}
+.pv{position:fixed;inset:0;z-index:25;background:#6b6e68;overflow:auto;display:flex;flex-direction:column}
+.pvBar{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.pvBar b{flex:1;min-width:120px}
+.pvPages{padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.pvPages figure{margin:0;width:100%;max-width:794px}
+.pvPages img{display:block;width:100%;aspect-ratio:210/297;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+.pvPages figcaption{color:#fff;text-align:center;font-size:14px;margin-top:4px}
 /* sheet */
 .sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px 24px;max-height:90vh;overflow:auto}
@@ -135,6 +142,7 @@ main{padding:16px}
       <button class="btn" data-cmd="under"><u>U</u></button>
       <button class="btn" data-cmd="clear">+ ورقة جديدة</button>
       <button class="btn" data-cmd="arch">📁 الأرشيف</button>
+      <button class="btn" data-cmd="preview">👁 معاينة A4</button>
       <span class="sep"></span>
       <button class="btn k" data-cmd="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>طباعة / PDF</button>
       <button class="btn y" data-cmd="word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>تحميل Word</button>
@@ -206,6 +214,15 @@ main{padding:16px}
     <ul class="arch" id="archList"></ul>
     <div class="row" style="margin-top:10px"><button class="btn" id="closeArch">سكّر</button></div>
   </div>
+</div>
+<div class="pv" id="pv" hidden role="dialog" aria-label="معاينة A4">
+  <div class="pvBar">
+    <b id="pvInfo">دا أجهّز المعاينة…</b>
+    <button class="btn" data-pv="down" aria-label="تصغير الخط">أ−</button>
+    <button class="btn" data-pv="up" aria-label="تكبير الخط">أ+</button>
+    <button class="btn k" data-pv="close">سكّر</button>
+  </div>
+  <div class="pvPages" id="pvPages"></div>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -424,6 +441,7 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='under')document.execCommand('underline');
   if(c==='clear'){newDoc();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs();status('');toast('ورقة جديدة ✓ القديمة محفوظة بالأرشيف 📁');document.querySelector('main').scrollIntoView({behavior:'smooth'})}
   if(c==='arch'){save();drawArch();$('#archSheet').hidden=false}
+  if(c==='preview'){document.activeElement?.blur();save();openPreview()}
   if(c==='share'){document.activeElement?.blur();save();sharePdf()}
   if(c==='word'){document.activeElement?.blur();save();try{downloadWord();toast('انحمّل ملف Word ✓')}catch(e){toast('ما كدرت أسوي ملف Word: '+e.message)}}
   if(c==='print'){document.activeElement?.blur();save();window.print()}
@@ -532,6 +550,8 @@ async function paperPages(){
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${total}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" lang="ar"><style>${css.replace(/]]>/g,'')}</style>${xhtml}</div></foreignObject></svg>`;
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
     await img.decode();
+    // the picture's own fonts can still be loading after decode: draw once, wait, then draw for real
+    {const w=document.createElement('canvas');w.width=w.height=8;w.getContext('2d').drawImage(img,0,0);await new Promise(r=>setTimeout(r,300))}
     const S=Math.min(2,30000/total),out=[];
     for(let i=0;i<cuts.length-1;i++){
       const c=document.createElement('canvas');c.width=Math.round(W*S);c.height=Math.round(H*S);
@@ -562,6 +582,27 @@ async function makePdf(){ // one JPEG per A4 page
   put(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(chunks,{type:'application/pdf'});
 }
+/* A4 preview: the same page pictures the PDF uses */
+let pvUrls=[],pvBusy=false;
+async function openPreview(){
+  if(!stripped($('#pbody').innerHTML)){toast('الورقة فارغة');return}
+  $('#pv').hidden=false;document.body.style.overflow='hidden';
+  if(pvBusy)return;pvBusy=true;
+  $('#pvInfo').textContent='دا أجهّز المعاينة…';
+  try{
+    const pages=await paperPages();
+    pvUrls.forEach(URL.revokeObjectURL);pvUrls=pages.map(b=>URL.createObjectURL(b));
+    const n=pages.length;
+    $('#pvInfo').textContent=(n===1?'الورقة تطلع بصفحة وحدة':n===2?'الورقة تطلع بصفحتين':`الورقة تطلع بـ ${n} صفحات`)+` · الخط ${fs}`;
+    $('#pvPages').innerHTML=pvUrls.map((u,i)=>`<figure><img src="${u}" alt="صفحة ${i+1}"><figcaption>صفحة ${i+1} من ${n}</figcaption></figure>`).join('');
+  }catch(e){$('#pvInfo').textContent='ما كدرت أسوي المعاينة: '+(e.message||e)}
+  pvBusy=false;
+}
+$('#pv').onclick=e=>{const a=e.target.closest('[data-pv]')?.dataset.pv;if(!a)return;
+  if(a==='close'){$('#pv').hidden=true;document.body.style.overflow='';return}
+  if(pvBusy)return;
+  fs=a==='up'?Math.min(26,fs+1):Math.max(11,fs-1);LS.set('fs',fs);applyType();openPreview();
+};
 async function sharePdf(){
   if(!stripped($('#pbody').innerHTML)){toast('الورقة فارغة');return}
   const btn=document.querySelector('[data-cmd=share]');btn.disabled=true;toast('دا أجهّز ملف PDF…');
