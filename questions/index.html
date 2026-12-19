@@ -102,7 +102,7 @@ main{padding:16px}
 .phead.hs5{border-bottom:2px dashed #000}
 .phead.hs5 .hnote{grid-column:1/-1;font-weight:700;margin-top:4px}
 .paper.frame{border:5px double #000;padding:20px 22px}
-.paper.frame #pbody .q:not(:first-child){border-top:1.5px solid #000;padding-top:.4em;margin-top:.7em}
+.paper.qlines #pbody .q:not(:first-child){border-top:1.5px solid #000;padding-top:.4em;margin-top:.7em}
 .mini.m5{border:3px double var(--ink);border-bottom-style:double;padding:5px;background:repeating-linear-gradient(transparent 0 30px,var(--ink) 30px 31px),#fff}
 .hsOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .hsOpt{border:2px solid var(--line);border-radius:12px;background:var(--soft);padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:stretch;font-weight:600;min-height:44px}
@@ -215,6 +215,7 @@ main{padding:16px}
       <button class="btn" data-cmd="preview">👁 معاينة A4</button>
       <button class="btn" data-cmd="head" id="headBtn">🏫 ترويسة</button>
       <button class="btn" data-cmd="dir" id="dirBtn">⇄ English</button>
+      <button class="btn" data-cmd="qlines" id="qlBtn">➖ خط بين الأسئلة</button>
       <button class="btn" data-cmd="math" id="mathBtn">√ رموز</button>
       <div class="mathbar" id="mathbar" hidden>
         <button class="btn" data-ins="frac" aria-label="كسر"><span class="frac"><span class="num">a</span><span class="den">b</span></span></button>
@@ -569,14 +570,16 @@ const applyType=()=>{const p=$('#paper');p.style.setProperty('--fs',fs+'px');p.s
 let curId=LS.get('cur','');
 const docs=()=>LS.get('docs',[]);
 const autoName=()=>($('#pbody').innerText||'').split('\n').map(x=>x.trim()).find(Boolean)?.slice(0,50)||'';
+const QRE=/^\s*(س\s*[\d٠-٩]+|السؤال|سؤال\s|Q\s*\d+|Question\s*\d+)/i;
 function save(){
+  $('#pbody').querySelectorAll(':scope>p:not(.q)').forEach(p=>{if(QRE.test(p.textContent))p.classList.add('q')});
   const body=$('#pbody').innerHTML,foot=$('.pfoot').innerHTML,list=docs();
   $('#docName').placeholder=autoName()||'مثلاً: فيزياء - الثالث - نصف السنة';
   let d=list.find(x=>x.id===curId);
   if(!stripped(body)&&!stripped(foot)){if(d){list.splice(list.indexOf(d),1);LS.set('docs',list)}return} // empty papers are not kept
   if(!d){curId=curId||Date.now().toString(36);LS.set('cur',curId);d={id:curId};list.unshift(d)}
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>h[el.dataset.k]=el.innerHTML);
-  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),dir:$('#paper').dir||'rtl',t:Date.now()});
+  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),ql:$('#paper').classList.contains('qlines'),dir:$('#paper').dir||'rtl',t:Date.now()});
   try{LS.set('docs',list)}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
 }
 function show(d){
@@ -586,7 +589,7 @@ function show(d){
   const h=d?.h||{},def=LS.get('hdef',{}),v2=d?.hv===2;
   document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;
     el.innerHTML=(v2||stripped(h[k]||''))&&h[k]!=null?clean(h[k]):esc(def[k]||HDEF[k]||'')});
-  setDir(d?.dir||'rtl');setHs(d?.hs||LS.get('hsDef',1));
+  setDir(d?.dir||'rtl');setHs(d?.hs||LS.get('hsDef',1));setQl(d?d.ql??(d.hs===5&&hdrOn()):LS.get('qlDef',false));
 }
 const GLOBAL_H=['ministry','dir2','school']; // remembered for every new paper
 const HDEF={basm:'بسمه تعالى',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧ الدور الأول',note:'ملاحظة / الإجابة عن جميع الأسئلة',ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في ...',school:'مدرسة ...',title:'امتحان ...',
@@ -594,6 +597,7 @@ const HDEF={basm:'بسمه تعالى',year:'للعام الدراسي ٢٠٢٦ 
 const HLBL={subject:'المادة: ',grade:'الصف: ',date:'التاريخ: ',time:'الوقت: '};
 document.querySelectorAll('#phead .f[data-k]').forEach(el=>el.addEventListener('input',()=>{
   if(GLOBAL_H.includes(el.dataset.k)){const def=LS.get('hdef',{});def[el.dataset.k]=el.textContent.trim();LS.set('hdef',def)}}));
+function setQl(on){$('#paper').classList.toggle('qlines',!!on);$('#qlBtn').classList.toggle('on',!!on)}
 function setDir(d){$('#paper').dir=d;$('#dirBtn').textContent=d==='ltr'?'⇄ عربي':'⇄ English';$('#dirBtn').classList.toggle('on',d==='ltr')}
 const curHs=()=>+(($('#phead').className.match(/hs(\d)/)||[])[1]||1);
 function setHs(n){n=[1,2,3,4,5].includes(+n)?+n:1;$('#phead').className='phead hs'+n;$('#paper').classList.toggle('frame',n===5&&hdrOn());document.querySelectorAll('.hsOpt').forEach(b=>b.classList.toggle('on',+b.dataset.hs===n))}
@@ -656,6 +660,7 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='clear'){newDoc();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs();status('');toast('ورقة جديدة ✓ القديمة محفوظة بالأرشيف 📁');document.querySelector('main').scrollIntoView({behavior:'smooth'})}
   if(c==='arch'){save();drawArch();$('#archSheet').hidden=false}
   if(c==='head')openHead()
+  if(c==='qlines'){const on=!$('#paper').classList.contains('qlines');setQl(on);LS.set('qlDef',on);save();toast(on?'الخط بين الأسئلة شغال ✓':'الخط بين الأسئلة مطفي')}
   if(c==='dir'){setDir($('#paper').dir==='ltr'?'rtl':'ltr');save()}
   if(c==='math'){$('#mathbar').hidden=!$('#mathbar').hidden;$('#mathBtn').classList.toggle('on',!$('#mathbar').hidden)}
   if(c==='preview'){document.activeElement?.blur();save();openPreview()}
@@ -713,8 +718,8 @@ function docxXml(){
     o+=runs(c,{...f,b:f.b||t==='B'||t==='STRONG'||c.classList.contains('q'),i:f.i||t==='I'||t==='EM',u:f.u||t==='U',sup:f.sup||t==='SUP',sub:f.sub||t==='SUB'})});return o};
   const para=(node,f={},extra='',prefix='')=>`<w:p>${pPr(extra)}${prefix?run(prefix,f):''}${runs(node,f)}</w:p>`;
   const BLOCK=/^(P|DIV|H2|H3|OL|UL|TABLE|LI)$/;
-  const framed=$('#paper').classList.contains('frame');let qn=0;
-  const qLine=c=>framed&&c.classList.contains('q')&&qn++>0?'<w:pBdr><w:top w:val="single" w:sz="8" w:space="4" w:color="000000"/></w:pBdr>':'';
+  const qlines=$('#paper').classList.contains('qlines');let qn=0;
+  const qLine=c=>qlines&&c.classList.contains('q')&&qn++>0?'<w:pBdr><w:top w:val="single" w:sz="8" w:space="4" w:color="000000"/></w:pBdr>':'';
   function blocks(node,f={}){let o='',inl=document.createElement('span');
     const flush=()=>{if(inl.textContent.trim()||inl.querySelector('br'))o+=para(inl,f);inl=document.createElement('span')};
     [...node.childNodes].forEach(c=>{
@@ -901,7 +906,7 @@ $('#bannerSet').onclick=openSet;
 /* header sheet: on/off, style, saved templates, logo */
 function openHead(){$('#hdrOn').checked=hdrOn();setHs(curHs());drawTpls();showLogo();$('#headSheet').hidden=false}
 $('#hdrOn').onchange=e=>{LS.set('hdr',e.target.checked);applyHead()};
-$('#hsOpts').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;setHs(b.dataset.hs);LS.set('hsDef',+b.dataset.hs);
+$('#hsOpts').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;setHs(b.dataset.hs);LS.set('hsDef',+b.dataset.hs);if(+b.dataset.hs===5)setQl(true);
   if(!hdrOn()){LS.set('hdr',true);$('#hdrOn').checked=true;applyHead()}save()};
 $('#closeHead').onclick=()=>$('#headSheet').hidden=true;
 $('#headSheet').onclick=e=>{if(e.target.id==='headSheet')e.target.hidden=true};
