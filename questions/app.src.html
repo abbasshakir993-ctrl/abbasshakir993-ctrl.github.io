@@ -90,6 +90,7 @@ main{padding:16px}
 .phead .hmid img{max-height:70px;max-width:110px}
 .phead [data-k=title]{font-weight:700;font-size:1.1em}
 .phead .hname{grid-column:1/-1;margin-top:6px}
+.paper.noname .hname{display:none}
 .phead.hs2{border:2px solid #000;padding:0;gap:0}
 .phead.hs2{align-items:stretch;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)}
 .phead .hmid [data-k=year]{font-size:.88em}
@@ -224,6 +225,7 @@ main{padding:16px}
       <button class="btn" data-cmd="dir" id="dirBtn">⇄ English</button>
       <button class="btn" data-cmd="qlines" id="qlBtn">➖ خط بين الأسئلة</button>
       <button class="btn" data-cmd="note" id="noteBtn">📝 ملاحظة</button>
+      <button class="btn" data-cmd="sname" id="snameBtn">👤 اسم الطالب</button>
       <button class="btn" data-cmd="math" id="mathBtn">√ رموز</button>
       <div class="mathbar" id="mathbar" hidden>
         <button class="btn" data-ins="frac" aria-label="كسر"><span class="frac"><span class="num">a</span><span class="den">b</span></span></button>
@@ -588,7 +590,7 @@ function save(){
   if(!stripped(body)&&!stripped(foot)){if(d){list.splice(list.indexOf(d),1);LS.set('docs',list)}return} // empty papers are not kept
   if(!d){curId=curId||Date.now().toString(36);LS.set('cur',curId);d={id:curId};list.unshift(d)}
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>h[el.dataset.k]=el.innerHTML);
-  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),ql:$('#paper').classList.contains('qlines'),note:$('#pnote').innerHTML,nt:$('#paper').classList.contains('hasnote'),dir:$('#paper').dir||'rtl',t:Date.now()});
+  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),ql:$('#paper').classList.contains('qlines'),note:$('#pnote').innerHTML,nt:$('#paper').classList.contains('hasnote'),nm:!$('#paper').classList.contains('noname'),dir:$('#paper').dir||'rtl',t:Date.now()});
   try{LS.set('docs',list)}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
 }
 function show(d){
@@ -601,6 +603,7 @@ function show(d){
   setDir(d?.dir||'rtl');setHs(d?.hs||LS.get('hsDef',1));setQl(d?d.ql??(d.hs===5&&hdrOn()):LS.get('qlDef',false));
   $('#pnote').innerHTML=d?.note!=null?clean(d.note):d?.h?.note?clean(d.h.note):esc(LS.get('noteDef','')||NOTE_DEF);
   setNt(d?d.nt??(d.hs===5&&hdrOn()&&!!d.h?.note):LS.get('ntDef',false));
+  setNm(d?(d.nm??true):LS.get('nmDef',true));
 }
 const GLOBAL_H=['ministry','dir2','school']; // remembered for every new paper
 const HDEF={basm:'بسمه تعالى',year:'الدور الأول ٢٠٢٦ - ٢٠٢٧',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نصف السنة',
@@ -612,6 +615,7 @@ const NOTE_DEF='ملاحظة / الإجابة عن خمسة أسئلة فقط، 
 function setNt(on){$('#paper').classList.toggle('hasnote',!!on);$('#noteBtn').classList.toggle('on',!!on)}
 $('#pnote').addEventListener('input',()=>LS.set('noteDef',$('#pnote').textContent.trim()));
 function setQl(on){$('#paper').classList.toggle('qlines',!!on);$('#qlBtn').classList.toggle('on',!!on)}
+function setNm(on){$('#paper').classList.toggle('noname',!on);$('#snameBtn').classList.toggle('on',!!on)}
 function setDir(d){$('#paper').dir=d;$('#dirBtn').textContent=d==='ltr'?'⇄ عربي':'⇄ English';$('#dirBtn').classList.toggle('on',d==='ltr')}
 const curHs=()=>+(($('#phead').className.match(/hs(\d)/)||[])[1]||1);
 function setHs(n){n=[1,2,3,4,5].includes(+n)?+n:1;$('#phead').className='phead hs'+n;$('#paper').classList.toggle('frame',n===5&&hdrOn());document.querySelectorAll('.hsOpt').forEach(b=>b.classList.toggle('on',+b.dataset.hs===n))}
@@ -677,6 +681,7 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='note'){const on=!$('#paper').classList.contains('hasnote');setNt(on);LS.set('ntDef',on);save();
     if(on){if(!stripped($('#pnote').innerHTML))$('#pnote').textContent=NOTE_DEF;toast('انضافت الملاحظة ✓ اضغط عليها حتى تعدلها');$('#pnote').scrollIntoView({behavior:'smooth',block:'center'})}else toast('انشالت الملاحظة')}
   if(c==='qlines'){const on=!$('#paper').classList.contains('qlines');setQl(on);LS.set('qlDef',on);save();toast(on?'الخط بين الأسئلة شغال ✓':'الخط بين الأسئلة مطفي')}
+  if(c==='sname'){const on=$('#paper').classList.contains('noname');setNm(on);LS.set('nmDef',on);save();toast(on?'انضاف سطر اسم الطالب ✓':'انشال سطر اسم الطالب')}
   if(c==='dir'){setDir($('#paper').dir==='ltr'?'rtl':'ltr');save()}
   if(c==='math'){$('#mathbar').hidden=!$('#mathbar').hidden;$('#mathBtn').classList.toggle('on',!$('#mathbar').hidden)}
   if(c==='preview'){document.activeElement?.blur();save();openPreview()}
@@ -768,18 +773,20 @@ function docxXml(){
     const hs=curHs(),bd=v=>`<w:top ${v}/><w:start ${v}/><w:bottom ${v}/><w:end ${v}/>`,S12='w:val="single" w:sz="12" w:space="0" w:color="000000"',S6='w:val="single" w:sz="6" w:space="0" w:color="000000"';
     const tbl=(borders,rows,grid)=>`<w:tbl><w:tblPr>${rtl?'<w:bidiVisual/>':''}<w:tblW w:w="5000" w:type="pct"/>${borders?`<w:tblBorders>${borders}</w:tblBorders>`:''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
     const nameP=extra=>`<w:p>${pPr(extra)}${run(hv('student'),{})}</w:p>`;
+    const showName=!$('#paper').classList.contains('noname');
+    const nameRow=showName?`<w:tr>${cell(nameP(),3)}</w:tr>`:'';
     const main=`<w:tr>${cell(col(['ministry','dir2','school']))}${cell(mid||'<w:p/>')}${cell(col(['subject','grade','date','time']))}</w:tr>`,G=[3800,2900,3800];
-    if(hs===2)body+=tbl(bd(S12)+`<w:insideH ${S6}/><w:insideV ${S6}/>`,main+`<w:tr>${cell(nameP(),3)}</w:tr>`,G)+'<w:p/>';
-    else if(hs===4)body+=tbl(bd(S12)+`<w:insideH ${S6}/><w:insideV ${S6}/>`,main+`<w:tr>${cell(nameP(),3)}</w:tr>`,G)+'<w:p/>';
+    if(hs===2)body+=tbl(bd(S12)+`<w:insideH ${S6}/><w:insideV ${S6}/>`,main+nameRow,G)+'<w:p/>';
+    else if(hs===4)body+=tbl(bd(S12)+`<w:insideH ${S6}/><w:insideV ${S6}/>`,main+nameRow,G)+'<w:p/>';
     else if(hs===3){
       body+=['ministry','dir2','school'].map(hv).filter(Boolean).map(t=>`<w:p>${pPr('<w:jc w:val="center"/>')}${run(t,{})}</w:p>`).join('')+mid;
       const info=['subject','grade','date','time'].map(hv);
       body+=tbl(`<w:top ${S6}/>`,`<w:tr>${info.map(t=>cell(`<w:p>${pPr()}${run(t,{})}</w:p>`)).join('')}</w:tr>`,[2625,2625,2625,2625]);
-      body+=nameP('<w:pBdr><w:bottom w:val="double" w:sz="6" w:space="4" w:color="000000"/></w:pBdr>');
+      if(showName)body+=nameP('<w:pBdr><w:bottom w:val="double" w:sz="6" w:space="4" w:color="000000"/></w:pBdr>');
     }
     else if(hs===5){body+=tbl('',main,G);
-      body+=nameP('<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
-    else{body+=tbl('',main,G);body+=nameP('<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
+      if(showName)body+=nameP('<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
+    else{body+=tbl('',main,G);if(showName)body+=nameP('<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
   }
   const note=$('#paper').classList.contains('hasnote')&&$('#pnote').textContent.trim();
   if(note)body+=`<w:p>${pPr()}${runs($('#pnote'),{b:true})}</w:p>`;
@@ -929,11 +936,11 @@ $('#closeHead').onclick=()=>$('#headSheet').hidden=true;
 $('#headSheet').onclick=e=>{if(e.target.id==='headSheet')e.target.hidden=true};
 const DOTS='................................';
 const BUILTIN=[
-  {id:'b1',name:'نموذج نصف السنة (صندوق)',builtin:true,hs:2,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
+  {id:'b1',name:'نموذج نصف السنة (صندوق)',builtin:true,hs:2,ql:true,nt:true,nm:false,note:'ملاحظة / الإجابة عن جميع الأسئلة',
    h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نصف السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: '+DOTS}},
-  {id:'b2',name:'نموذج نهاية السنة (صندوق)',builtin:true,hs:2,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
+  {id:'b2',name:'نموذج نهاية السنة (صندوق)',builtin:true,hs:2,ql:true,nt:true,nm:false,note:'ملاحظة / الإجابة عن جميع الأسئلة',
    h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نهاية السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: '+DOTS}},
-  {id:'b3',name:'نموذج إطار الصفحة',builtin:true,hs:5,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
+  {id:'b3',name:'نموذج إطار الصفحة',builtin:true,hs:5,ql:true,nt:true,nm:false,note:'ملاحظة / الإجابة عن جميع الأسئلة',
    h:{basm:'بسمه تعالى',ministry:'إدارة',dir2:'',school:'مدرسة ......... المختلطة',title:'أسئلة امتحان نصف السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: '+DOTS}},
 ];
 const tpls=()=>LS.get('tpls',[]);
@@ -941,7 +948,7 @@ function applyTpl(t){
   document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(t.h[k]!=null)el.textContent=t.h[k]});
   const def=LS.get('hdef',{});GLOBAL_H.forEach(k=>{if(t.h[k]!=null)def[k]=t.h[k]});LS.set('hdef',def);
   if('logo' in t){if(t.logo)LS.set('logo',t.logo);else localStorage.removeItem('q_logo')}
-  if(t.note!=null){$('#pnote').textContent=t.note}setNt(!!t.nt);setQl(!!t.ql);
+  if(t.note!=null){$('#pnote').textContent=t.note}setNt(!!t.nt);setQl(!!t.ql);setNm(t.nm!==false);
   setHs(t.hs);LS.set('hdr',true);$('#hdrOn').checked=true;showLogo();save();toast('انطبق القالب «'+t.name+'» ✓');
 }
 function tplRow(t,builtin){const sub=[t.h.school,t.h.subject].filter(Boolean).join(' · ').replace(/\u00a0/g,' ').trim().slice(0,60);
@@ -953,7 +960,7 @@ function drawTpls(){const l=tpls();
 $('#tplSave').onclick=()=>{
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>{if(el.dataset.k!=='student')h[el.dataset.k]=el.textContent});
   const name=(prompt('اسم القالب؟',[h.school,h.subject].map(x=>(x||'').replace(/^[^:]*:\s*/,'').trim()).filter(x=>x&&!/\.\.\./.test(x)).join(' - ')||'')||'').trim();if(!name)return;
-  const l=tpls();l.unshift({id:Date.now().toString(36),name,h,hs:curHs(),logo:LS.get('logo',null),note:$('#pnote').textContent,nt:$('#paper').classList.contains('hasnote'),ql:$('#paper').classList.contains('qlines')});
+  const l=tpls();l.unshift({id:Date.now().toString(36),name,h,hs:curHs(),logo:LS.get('logo',null),note:$('#pnote').textContent,nt:$('#paper').classList.contains('hasnote'),ql:$('#paper').classList.contains('qlines'),nm:!$('#paper').classList.contains('noname')});
   try{LS.set('tpls',l)}catch{toast('الذاكرة امتلت. امسح قالب قديم');return}drawTpls();toast('انحفظ القالب ✓')};
 $('#tplList').onclick=e=>{
   const o=e.target.closest('[data-tpl]')?.dataset.tpl,x=e.target.closest('[data-tdel]')?.dataset.tdel;
