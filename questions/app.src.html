@@ -604,7 +604,7 @@ function show(d){
 }
 const GLOBAL_H=['ministry','dir2','school']; // remembered for every new paper
 const HDEF={basm:'بسمه تعالى',year:'الدور الأول ٢٠٢٦ - ٢٠٢٧',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نصف السنة',
-  subject:'المادة:\u00a0',grade:'الصف والشعبة:\u00a0',date:'التاريخ:\u00a0',time:'الوقت:\u00a0',student:'اسم الطالب: ................................'};
+  subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: ................................'};
 const HLBL={subject:'المادة: ',grade:'الصف: ',date:'التاريخ: ',time:'الوقت: '};
 document.querySelectorAll('#phead .f[data-k]').forEach(el=>el.addEventListener('input',()=>{
   if(GLOBAL_H.includes(el.dataset.k)){const def=LS.get('hdef',{});def[el.dataset.k]=el.textContent.trim();LS.set('hdef',def)}}));
@@ -930,11 +930,11 @@ $('#headSheet').onclick=e=>{if(e.target.id==='headSheet')e.target.hidden=true};
 const DOTS='................................';
 const BUILTIN=[
   {id:'b1',name:'نموذج نصف السنة (صندوق)',builtin:true,hs:2,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
-   h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نصف السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة /\u00a0',grade:'الصف /\u00a0',date:'التاريخ /\u00a0',time:'الوقت /\u00a0',student:'اسم الطالب: '+DOTS}},
+   h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نصف السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: '+DOTS}},
   {id:'b2',name:'نموذج نهاية السنة (صندوق)',builtin:true,hs:2,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
-   h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نهاية السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة /\u00a0',grade:'الصف /\u00a0',date:'التاريخ /\u00a0',time:'الوقت /\u00a0',student:'اسم الطالب: '+DOTS}},
+   h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نهاية السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: '+DOTS}},
   {id:'b3',name:'نموذج إطار الصفحة',builtin:true,hs:5,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
-   h:{basm:'بسمه تعالى',ministry:'إدارة',dir2:'',school:'مدرسة ......... المختلطة',title:'أسئلة امتحان نصف السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة /\u00a0',grade:'الصف /\u00a0',date:'التاريخ /\u00a0',time:'الوقت /\u00a0',student:'اسم الطالب: '+DOTS}},
+   h:{basm:'بسمه تعالى',ministry:'إدارة',dir2:'',school:'مدرسة ......... المختلطة',title:'أسئلة امتحان نصف السنة',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة / ................',grade:'الصف / ................',date:'التاريخ / ................',time:'الوقت / ................',student:'اسم الطالب: '+DOTS}},
 ];
 const tpls=()=>LS.get('tpls',[]);
 function applyTpl(t){
