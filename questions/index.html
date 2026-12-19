@@ -100,7 +100,9 @@ main{padding:16px}
 .phead.hs4 .hname{margin-top:0}
 .phead:not(.hs5) .only5{display:none}
 .phead.hs5{border-bottom:2px dashed #000}
-.phead.hs5 .hnote{grid-column:1/-1;font-weight:700;margin-top:4px}
+.pnote{font-weight:700;margin:0 0 8px}
+.paper:not(.hasnote) .pnote{display:none}
+@media screen{.pnote .f{border-bottom:1px dashed #c9cbc4}}
 .paper.frame{border:5px double #000;padding:20px 22px}
 .paper.qlines #pbody .q:not(:first-child){border-top:1.5px solid #000;padding-top:.4em;margin-top:.7em}
 .mini.m5{border:3px double var(--ink);border-bottom-style:double;padding:5px;background:repeating-linear-gradient(transparent 0 30px,var(--ink) 30px 31px),#fff}
@@ -216,6 +218,7 @@ main{padding:16px}
       <button class="btn" data-cmd="head" id="headBtn">🏫 ترويسة</button>
       <button class="btn" data-cmd="dir" id="dirBtn">⇄ English</button>
       <button class="btn" data-cmd="qlines" id="qlBtn">➖ خط بين الأسئلة</button>
+      <button class="btn" data-cmd="note" id="noteBtn">📝 ملاحظة</button>
       <button class="btn" data-cmd="math" id="mathBtn">√ رموز</button>
       <div class="mathbar" id="mathbar" hidden>
         <button class="btn" data-ins="frac" aria-label="كسر"><span class="frac"><span class="num">a</span><span class="den">b</span></span></button>
@@ -247,8 +250,8 @@ main{padding:16px}
             <span class="f" contenteditable data-k="time" data-ph="الوقت:"></span>
           </div>
           <div class="hname"><span class="f" contenteditable data-k="student" data-ph="اسم الطالب:"></span></div>
-          <div class="hnote only5"><span class="f" contenteditable data-k="note" data-ph="ملاحظة /"></span></div>
         </div>
+        <div class="pnote"><span class="f" contenteditable id="pnote" data-ph="ملاحظة /"></span></div>
         <div id="pbody" contenteditable></div>
         <div class="pfoot f" contenteditable data-k="foot" data-ph="مع تمنياتنا لكم بالنجاح"></div>
       </div>
@@ -557,6 +560,7 @@ function fill(out){
   document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(k!=='student'&&typeof h[k]==='string'&&h[k].trim()){const v=h[k].trim();el.textContent=HLBL[k]&&!/[:：]/.test(v)?HLBL[k]+v:v;if(GLOBAL_H.includes(k))def[k]=h[k].trim()}});
   LS.set('hdef',def);
   if(out.foot)$('.pfoot').textContent=out.foot;
+  if(typeof h.note==='string'&&h.note.trim()){$('#pnote').textContent=h.note.trim();setNt(true)}
   $('#pbody').innerHTML=clean(out.html||'');
   const txt=$('#pbody').textContent,lat=(txt.match(/[A-Za-z]/g)||[]).length,ar=(txt.match(/[\u0600-\u06FF]/g)||[]).length;
   setDir(out.dir==='ltr'||out.dir==='rtl'?out.dir:(lat>ar*2?'ltr':'rtl'));
@@ -579,7 +583,7 @@ function save(){
   if(!stripped(body)&&!stripped(foot)){if(d){list.splice(list.indexOf(d),1);LS.set('docs',list)}return} // empty papers are not kept
   if(!d){curId=curId||Date.now().toString(36);LS.set('cur',curId);d={id:curId};list.unshift(d)}
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>h[el.dataset.k]=el.innerHTML);
-  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),ql:$('#paper').classList.contains('qlines'),dir:$('#paper').dir||'rtl',t:Date.now()});
+  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),ql:$('#paper').classList.contains('qlines'),note:$('#pnote').innerHTML,nt:$('#paper').classList.contains('hasnote'),dir:$('#paper').dir||'rtl',t:Date.now()});
   try{LS.set('docs',list)}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
 }
 function show(d){
@@ -590,13 +594,18 @@ function show(d){
   document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;
     el.innerHTML=(v2||stripped(h[k]||''))&&h[k]!=null?clean(h[k]):esc(def[k]||HDEF[k]||'')});
   setDir(d?.dir||'rtl');setHs(d?.hs||LS.get('hsDef',1));setQl(d?d.ql??(d.hs===5&&hdrOn()):LS.get('qlDef',false));
+  $('#pnote').innerHTML=d?.note!=null?clean(d.note):d?.h?.note?clean(d.h.note):esc(LS.get('noteDef','')||NOTE_DEF);
+  setNt(d?d.nt??(d.hs===5&&hdrOn()&&!!d.h?.note):LS.get('ntDef',false));
 }
 const GLOBAL_H=['ministry','dir2','school']; // remembered for every new paper
-const HDEF={basm:'بسمه تعالى',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧ الدور الأول',note:'ملاحظة / الإجابة عن جميع الأسئلة',ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في ...',school:'مدرسة ...',title:'امتحان ...',
+const HDEF={basm:'بسمه تعالى',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧ الدور الأول',ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في ...',school:'مدرسة ...',title:'امتحان ...',
   subject:'المادة:\u00a0',grade:'الصف والشعبة:\u00a0',date:'التاريخ:\u00a0',time:'الوقت:\u00a0',student:'اسم الطالب: ................................'};
 const HLBL={subject:'المادة: ',grade:'الصف: ',date:'التاريخ: ',time:'الوقت: '};
 document.querySelectorAll('#phead .f[data-k]').forEach(el=>el.addEventListener('input',()=>{
   if(GLOBAL_H.includes(el.dataset.k)){const def=LS.get('hdef',{});def[el.dataset.k]=el.textContent.trim();LS.set('hdef',def)}}));
+const NOTE_DEF='ملاحظة / الإجابة عن خمسة أسئلة فقط، ولكل سؤال ٢٠ درجة';
+function setNt(on){$('#paper').classList.toggle('hasnote',!!on);$('#noteBtn').classList.toggle('on',!!on)}
+$('#pnote').addEventListener('input',()=>LS.set('noteDef',$('#pnote').textContent.trim()));
 function setQl(on){$('#paper').classList.toggle('qlines',!!on);$('#qlBtn').classList.toggle('on',!!on)}
 function setDir(d){$('#paper').dir=d;$('#dirBtn').textContent=d==='ltr'?'⇄ عربي':'⇄ English';$('#dirBtn').classList.toggle('on',d==='ltr')}
 const curHs=()=>+(($('#phead').className.match(/hs(\d)/)||[])[1]||1);
@@ -660,6 +669,8 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='clear'){newDoc();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs();status('');toast('ورقة جديدة ✓ القديمة محفوظة بالأرشيف 📁');document.querySelector('main').scrollIntoView({behavior:'smooth'})}
   if(c==='arch'){save();drawArch();$('#archSheet').hidden=false}
   if(c==='head')openHead()
+  if(c==='note'){const on=!$('#paper').classList.contains('hasnote');setNt(on);LS.set('ntDef',on);save();
+    if(on){if(!stripped($('#pnote').innerHTML))$('#pnote').textContent=NOTE_DEF;toast('انضافت الملاحظة ✓ اضغط عليها حتى تعدلها');$('#pnote').scrollIntoView({behavior:'smooth',block:'center'})}else toast('انشالت الملاحظة')}
   if(c==='qlines'){const on=!$('#paper').classList.contains('qlines');setQl(on);LS.set('qlDef',on);save();toast(on?'الخط بين الأسئلة شغال ✓':'الخط بين الأسئلة مطفي')}
   if(c==='dir'){setDir($('#paper').dir==='ltr'?'rtl':'ltr');save()}
   if(c==='math'){$('#mathbar').hidden=!$('#mathbar').hidden;$('#mathBtn').classList.toggle('on',!$('#mathbar').hidden)}
@@ -762,10 +773,11 @@ function docxXml(){
       body+=nameP('<w:pBdr><w:bottom w:val="double" w:sz="6" w:space="4" w:color="000000"/></w:pBdr>');
     }
     else if(hs===5){body+=tbl('',main,G);
-      const rows=[hv('student'),hv('note')].filter(Boolean);
-      body+=rows.map((t,i)=>`<w:p>${pPr(i===rows.length-1?'<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>':'')}${run(t,{b:t===hv('note')})}</w:p>`).join('')||`<w:p>${pPr('<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}</w:p>`}
+      body+=nameP('<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
     else{body+=tbl('',main,G);body+=nameP('<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
   }
+  const note=$('#paper').classList.contains('hasnote')&&$('#pnote').textContent.trim();
+  if(note)body+=`<w:p>${pPr()}${runs($('#pnote'),{b:true})}</w:p>`;
   body+=blocks($('#pbody'));
   const foot=$('.pfoot').textContent.trim();
   if(foot)body+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(foot,{b:true})}</w:p>`;
@@ -916,7 +928,7 @@ function drawTpls(){const l=tpls();
 $('#tplSave').onclick=()=>{
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>{if(el.dataset.k!=='student')h[el.dataset.k]=el.textContent});
   const name=(prompt('اسم القالب؟',[h.school,h.subject].map(x=>(x||'').replace(/^[^:]*:\s*/,'').trim()).filter(x=>x&&!/\.\.\./.test(x)).join(' - ')||'')||'').trim();if(!name)return;
-  const l=tpls();l.unshift({id:Date.now().toString(36),name,h,hs:curHs(),logo:LS.get('logo',null)});
+  const l=tpls();l.unshift({id:Date.now().toString(36),name,h,hs:curHs(),logo:LS.get('logo',null),note:$('#pnote').textContent,nt:$('#paper').classList.contains('hasnote'),ql:$('#paper').classList.contains('qlines')});
   try{LS.set('tpls',l)}catch{toast('الذاكرة امتلت. امسح قالب قديم');return}drawTpls();toast('انحفظ القالب ✓')};
 $('#tplList').onclick=e=>{
   const o=e.target.closest('[data-tpl]')?.dataset.tpl,x=e.target.closest('[data-tdel]')?.dataset.tdel;
@@ -924,6 +936,7 @@ $('#tplList').onclick=e=>{
     document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(t.h[k]!=null)el.textContent=t.h[k]});
     const def=LS.get('hdef',{});GLOBAL_H.forEach(k=>{if(t.h[k]!=null)def[k]=t.h[k]});LS.set('hdef',def);
     if(t.logo)LS.set('logo',t.logo);else localStorage.removeItem('q_logo');
+    if(t.note!=null){$('#pnote').textContent=t.note;setNt(t.nt)}if(t.ql!=null)setQl(t.ql);
     setHs(t.hs);LS.set('hdr',true);$('#hdrOn').checked=true;showLogo();save();toast('انطبق القالب «'+t.name+'» ✓')}
   if(x){const t=tpls().find(t=>t.id===x);if(t&&confirm('تمسح القالب «'+t.name+'»؟')){LS.set('tpls',tpls().filter(t=>t.id!==x));drawTpls()}}
 };
