@@ -495,30 +495,45 @@ const b64=blob=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr
 async function readGemini(prompt){
   const key=cleanKey(LS.get('key',''));
   if(!key)throw new Error('ماكو مفتاح Gemini. افتح الإعدادات ⚙ وحطه.');
-  status('دا أقرا الصور بذكاء Gemini… (ثواني)',{pct:.3});
-  const parts=[{text:prompt}];
-  for(const p of photos)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(p.blob)}});
-  const call=m=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
+  status('دا أقرا الصور بذكاء Gemini… (ثواني)',{pct:.08});
+  // encode every image once
+  const imgs=[];for(const p of photos)imgs.push(await b64(p.blob));
+  const call=(m,parts)=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0,responseMimeType:'application/json',maxOutputTokens:8192}})});
   // try the model that worked last time, then every flash model this key can use, newest first
   const listed=await listModels(key);
   const cached=LS.get('model','');
   const lite=n=>/lite/.test(n);
   const tries=[...new Set([...(lite(cached)?[]:[cached]),...listed.filter(n=>!lite(n)),'gemini-flash-latest','gemini-2.5-flash',...listed.filter(lite)].filter(Boolean))];
-  let r,lastErr='';
-  for(let i=0;i<tries.length;i++){
-    status(`دا أقرا الصور بذكاء Gemini… (${tries[i]})`,{pct:.3+.6*i/tries.length});
-    try{r=await call(tries[i])}catch(e){throw new Error('ما كدرت أوصل لـ Gemini. تأكد من النت وجرب مرة ثانية.\n('+e.message+')')}
-    if(r.ok){LS.set('model',tries[i]);break}
-    const t=await r.text();lastErr=gErr(r.status,t);
-    if(/API_KEY_INVALID|API key not valid|location is not supported/i.test(t))throw new Error(lastErr);
-    r=null; // 404 / 429 / 403 / 5xx on this model: try the next one
+  // read in small batches so the reply never gets cut off (Gemini limits reply length)
+  const BATCH=3;
+  const batches=[];for(let i=0;i<imgs.length;i+=BATCH)batches.push(imgs.slice(i,i+BATCH));
+  if(!batches.length)batches.push([]);
+  let model=null,merged={dir:'',header:{},html:'',foot:''};
+  for(let bi=0;bi<batches.length;bi++){
+    const parts=[{text:prompt}];for(const d of batches[bi])parts.push({inline_data:{mime_type:'image/jpeg',data:d}});
+    const base=batches.length>1?.08+.88*bi/batches.length:.3;
+    status(batches.length>1?`دا أقرا الصفحات ${bi*BATCH+1}-${bi*BATCH+batches[bi].length} من ${imgs.length}…`:'دا أقرا الصور بذكاء Gemini…',{pct:base});
+    const list=model?[model]:tries; // once a model works, stick to it for the rest
+    let r=null,lastErr='';
+    for(let i=0;i<list.length;i++){
+      if(!model)status(`دا أقرا الصور بذكاء Gemini… (${list[i]})`,{pct:base});
+      try{r=await call(list[i],parts)}catch(e){throw new Error('ما كدرت أوصل لـ Gemini. تأكد من النت وجرب مرة ثانية.\n('+e.message+')')}
+      if(r.ok){model=list[i];LS.set('model',model);break}
+      const t=await r.text();lastErr=gErr(r.status,t);
+      if(/API_KEY_INVALID|API key not valid|location is not supported/i.test(t))throw new Error(lastErr);
+      r=null; // 404 / 429 / 403 / 5xx on this model: try the next one
+    }
+    if(!r)throw new Error(lastErr||'صار خطأ من Gemini. جرب مرة ثانية.');
+    const j=await r.json();
+    const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+    let out;try{out=JSON.parse(txt.replace(/^```json|```$/g,'').trim())}catch{out={html:textToHtml(txt)}}
+    if(out.dir&&!merged.dir)merged.dir=out.dir;
+    if(out.header)for(const k in out.header){if(out.header[k]&&!merged.header[k])merged.header[k]=out.header[k]}
+    if(out.html)merged.html+=(merged.html?'\n':'')+out.html;
+    if(out.foot)merged.foot=out.foot;
   }
-  if(!r)throw new Error(lastErr||'صار خطأ من Gemini. جرب مرة ثانية.');
-  const j=await r.json();
-  const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-  let out;try{out=JSON.parse(txt.replace(/^```json|```$/g,'').trim())}catch{out={html:textToHtml(txt)}}
-  return out;
+  return merged;
 }
 
 /* ---------- free OCR (Tesseract) ---------- */
