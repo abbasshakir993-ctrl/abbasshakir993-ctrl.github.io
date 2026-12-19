@@ -400,7 +400,7 @@ const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
 let pdfjsP;
 const loadPdfjs=()=>pdfjsP||(pdfjsP=import(PDFJS+'build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.mjs';return m}).catch(e=>{pdfjsP=null;throw new Error('ما كدرت أحمّل قارئ PDF. تأكد من النت.')}));
 async function addPdf(file){
-  const MAXP=20;
+  const MAXP=40;
   try{
     status('دا أفتح ملف PDF…',{pct:.02});
     const lib=await loadPdfjs();

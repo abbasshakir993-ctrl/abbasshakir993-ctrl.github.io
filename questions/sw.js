@@ -1,4 +1,4 @@
-const V='questions-v26';
+const V='questions-v27';
 // Install: pre-cache the shell for offline use, then take over immediately.
 self.addEventListener('install',e=>{e.waitUntil(
   caches.open(V).then(c=>c.addAll(['./','./index.html']).catch(()=>{})).then(()=>self.skipWaiting())
