@@ -98,7 +98,7 @@ main{padding:16px}
 .phead.hs4{gap:0;border:2px solid #000;padding:0}
 .phead.hs4>*{border:1px solid #000;padding:4px 8px;align-self:stretch;justify-content:center}
 .phead.hs4 .hname{margin-top:0}
-.phead:not(.hs5) .only5{display:none}
+.phead:not(.hs5) .onlyframe{display:none}
 .phead.hs5{border-bottom:2px dashed #000}
 .pnote{font-weight:700;margin:0 0 8px}
 .paper:not(.hasnote) .pnote{display:none}
@@ -242,7 +242,7 @@ main{padding:16px}
             <span class="f" contenteditable data-k="dir2" data-ph="المديرية العامة للتربية في ..."></span>
             <span class="f" contenteditable data-k="school" data-ph="اسم المدرسة"></span>
           </div>
-          <div class="hmid"><span class="f only5" contenteditable data-k="basm" data-ph="بسمه تعالى"></span><img id="plogo" alt="" hidden><span class="f" contenteditable data-k="title" data-ph="امتحان نصف السنة"></span><span class="f only5" contenteditable data-k="year" data-ph="للعام الدراسي"></span></div>
+          <div class="hmid"><span class="f onlyframe" contenteditable data-k="basm" data-ph="بسمه تعالى"></span><img id="plogo" alt="" hidden><span class="f" contenteditable data-k="title" data-ph="امتحان نصف السنة"></span><span class="f" contenteditable data-k="year" data-ph="الدور / العام الدراسي"></span></div>
           <div class="hcol hl">
             <span class="f" contenteditable data-k="subject" data-ph="المادة:"></span>
             <span class="f" contenteditable data-k="grade" data-ph="الصف والشعبة:"></span>
@@ -758,7 +758,7 @@ function docxXml(){
     if(lg){const cy=640080,cx=Math.round(cy*lg.w/lg.h);
       mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="logo"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`}
     if(hv('title'))mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(hv('title'),{b:true})}</w:p>`;
-    if(curHs()===5&&hv('year'))mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(hv('year'),{b:true})}</w:p>`;
+    if(hv('year'))mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(hv('year'),{b:true})}</w:p>`;
     const cell=(x,span)=>`<w:tc><w:tcPr>${span?`<w:gridSpan w:val="${span}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${x}</w:tc>`;
     const hs=curHs(),bd=v=>`<w:top ${v}/><w:start ${v}/><w:bottom ${v}/><w:end ${v}/>`,S12='w:val="single" w:sz="12" w:space="0" w:color="000000"',S6='w:val="single" w:sz="6" w:space="0" w:color="000000"';
     const tbl=(borders,rows,grid)=>`<w:tbl><w:tblPr>${rtl?'<w:bidiVisual/>':''}<w:tblW w:w="5000" w:type="pct"/>${borders?`<w:tblBorders>${borders}</w:tblBorders>`:''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
@@ -922,9 +922,29 @@ $('#hsOpts').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;setH
   if(!hdrOn()){LS.set('hdr',true);$('#hdrOn').checked=true;applyHead()}save()};
 $('#closeHead').onclick=()=>$('#headSheet').hidden=true;
 $('#headSheet').onclick=e=>{if(e.target.id==='headSheet')e.target.hidden=true};
+const DOTS='................................';
+const BUILTIN=[
+  {id:'b1',name:'نموذج ابتدائية (صندوق)',builtin:true,hs:2,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
+   h:{basm:'',ministry:'إدارة',dir2:'',school:'مدرسة ......... الابتدائية',title:'أسئلة امتحان نصف السنة',year:'الدور الأول للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة /\u00a0',grade:'الصف /\u00a0',date:'التاريخ /\u00a0',time:'الوقت /\u00a0',student:'اسم الطالب: '+DOTS}},
+  {id:'b2',name:'نموذج إطار الصفحة (بسمه تعالى)',builtin:true,hs:5,ql:true,nt:true,note:'ملاحظة / الإجابة عن جميع الأسئلة',
+   h:{basm:'بسمه تعالى',ministry:'إدارة',dir2:'',school:'مدرسة ......... المختلطة',title:'أسئلة امتحان نصف السنة',year:'الدور الأول للعام الدراسي ٢٠٢٦ - ٢٠٢٧',subject:'المادة /\u00a0',grade:'الصف /\u00a0',date:'التاريخ /\u00a0',time:'الوقت /\u00a0',student:'اسم الطالب: '+DOTS}},
+  {id:'b3',name:'ترويسة بسيطة (خط تحتها)',builtin:true,hs:1,ql:false,nt:false,note:'',
+   h:{basm:'',ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في .........',school:'مدرسة .........',title:'امتحان نصف السنة',year:'',subject:'المادة /\u00a0',grade:'الصف والشعبة /\u00a0',date:'التاريخ /\u00a0',time:'الوقت /\u00a0',student:'اسم الطالب: '+DOTS}},
+];
 const tpls=()=>LS.get('tpls',[]);
+function applyTpl(t){
+  document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(t.h[k]!=null)el.textContent=t.h[k]});
+  const def=LS.get('hdef',{});GLOBAL_H.forEach(k=>{if(t.h[k]!=null)def[k]=t.h[k]});LS.set('hdef',def);
+  if('logo' in t){if(t.logo)LS.set('logo',t.logo);else localStorage.removeItem('q_logo')}
+  if(t.note!=null){$('#pnote').textContent=t.note}setNt(!!t.nt);setQl(!!t.ql);
+  setHs(t.hs);LS.set('hdr',true);$('#hdrOn').checked=true;showLogo();save();toast('انطبق القالب «'+t.name+'» ✓');
+}
+function tplRow(t,builtin){const sub=[t.h.school,t.h.subject].filter(Boolean).join(' · ').replace(/\u00a0/g,' ').trim().slice(0,60);
+  return `<li><button class="open" data-tpl="${t.id}"><b>${builtin?'⭐ ':''}${esc(t.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>${builtin?'':`<button class="del" data-tdel="${t.id}" aria-label="حذف">🗑</button>`}</li>`}
 function drawTpls(){const l=tpls();
-  $('#tplList').innerHTML=l.length?l.map(t=>`<li><button class="open" data-tpl="${t.id}"><b>${esc(t.name)}</b><small>${esc([t.h.school,t.h.subject].filter(Boolean).join(' · ').replace(/\u00a0/g,' ').slice(0,60))}</small></button><button class="del" data-tdel="${t.id}" aria-label="حذف">🗑</button></li>`).join(''):'<li style="justify-content:center;color:var(--mute)">ماكو قوالب بعد.</li>'}
+  $('#tplList').innerHTML='<li style="justify-content:center;color:var(--mute);border:0;padding:2px 0 6px;font-size:13px">قوالب جاهزة (تطبّقها وتعدّلها، وما تنمسح)</li>'
+    +BUILTIN.map(t=>tplRow(t,true)).join('')
+    +(l.length?'<li style="justify-content:center;color:var(--mute);border:0;padding:8px 0 6px;font-size:13px">قوالبك</li>'+l.map(t=>tplRow(t,false)).join(''):'');}
 $('#tplSave').onclick=()=>{
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>{if(el.dataset.k!=='student')h[el.dataset.k]=el.textContent});
   const name=(prompt('اسم القالب؟',[h.school,h.subject].map(x=>(x||'').replace(/^[^:]*:\s*/,'').trim()).filter(x=>x&&!/\.\.\./.test(x)).join(' - ')||'')||'').trim();if(!name)return;
@@ -932,12 +952,7 @@ $('#tplSave').onclick=()=>{
   try{LS.set('tpls',l)}catch{toast('الذاكرة امتلت. امسح قالب قديم');return}drawTpls();toast('انحفظ القالب ✓')};
 $('#tplList').onclick=e=>{
   const o=e.target.closest('[data-tpl]')?.dataset.tpl,x=e.target.closest('[data-tdel]')?.dataset.tdel;
-  if(o){const t=tpls().find(t=>t.id===o);if(!t)return;
-    document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(t.h[k]!=null)el.textContent=t.h[k]});
-    const def=LS.get('hdef',{});GLOBAL_H.forEach(k=>{if(t.h[k]!=null)def[k]=t.h[k]});LS.set('hdef',def);
-    if(t.logo)LS.set('logo',t.logo);else localStorage.removeItem('q_logo');
-    if(t.note!=null){$('#pnote').textContent=t.note;setNt(t.nt)}if(t.ql!=null)setQl(t.ql);
-    setHs(t.hs);LS.set('hdr',true);$('#hdrOn').checked=true;showLogo();save();toast('انطبق القالب «'+t.name+'» ✓')}
+  if(o){const t=BUILTIN.find(t=>t.id===o)||tpls().find(t=>t.id===o);if(t)applyTpl(t)}
   if(x){const t=tpls().find(t=>t.id===x);if(t&&confirm('تمسح القالب «'+t.name+'»؟')){LS.set('tpls',tpls().filter(t=>t.id!==x));drawTpls()}}
 };
 function showLogo(){const lg=LS.get('logo',null);$('#logoPrev').hidden=!lg;$('#logoDel').hidden=!lg;if(lg)$('#logoPrev').src=lg.src;applyHead()}
