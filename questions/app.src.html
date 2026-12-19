@@ -406,6 +406,25 @@ async function addPdf(file){
     const lib=await loadPdfjs();
     const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/',wasmUrl:PDFJS+'wasm/',iccUrl:PDFJS+'iccs/'}).promise;
     const n=Math.min(doc.numPages,MAXP);
+    const mode=document.querySelector('[name=mode]:checked')?.value||'copy';
+    if(mode!=='gen'){ // digital PDF? pull the ready text straight out: instant, free, exact — no Gemini
+      status('دا أفحص الملف…',{pct:.08});
+      let txt='';
+      for(let i=1;i<=n;i++){const page=await doc.getPage(i);const tc=await page.getTextContent();let t='',lastY=null;
+        for(const it of tc.items){const y=it.transform&&it.transform[5];
+          if(lastY!=null&&y!=null&&Math.abs(y-lastY)>3&&t&&!t.endsWith('\n'))t+='\n';
+          t+=it.str;if(it.hasEOL&&!t.endsWith('\n'))t+='\n';if(y!=null)lastY=y}
+        txt+=t.replace(/\n{3,}/g,'\n\n').trim()+'\n\n';page.cleanup()}
+      if(txt.replace(/\s/g,'').length>=n*60){
+        doc.loadingTask?.destroy?.();
+        if(photos.length){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs()}
+        fill({html:textToHtml(txt)});pdfAfter=false;
+        status(`خلصت ✓ سحبت نص ${n} ${n===1?'صفحة':'صفحات'} مباشرة من الملف (مجاناً وبدون ذكاء اصطناعي). راجع الورقة وعدّل، بعدين اضغط «تحميل Word».`);
+        $('#paperCard').scrollIntoView({behavior:'smooth'});
+        return;
+      }
+      status('الملف مصوّر (ماكو نص جاهز). دا أجهّزه للقراءة بـGemini…',{pct:.1});
+    }
     if(stripped($('#pbody').innerHTML)||photos.length){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[]}
     for(let i=1;i<=n;i++){
       status(`دا أجهّز صفحة ${i} من ${n}…`,{pct:i/n});
