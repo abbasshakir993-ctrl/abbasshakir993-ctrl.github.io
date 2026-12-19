@@ -91,6 +91,7 @@ main{padding:16px}
 .phead [data-k=title]{font-weight:700;font-size:1.1em}
 .phead .hname{grid-column:1/-1;margin-top:6px}
 .paper.nohead .phead{display:none}
+@media screen{.phead .f{border-bottom:1px dashed #c9cbc4;min-width:3em}.phead .f:focus{border-bottom-color:#e8c22e}}
 /* maths */
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .15em;direction:ltr;unicode-bidi:isolate}
 .frac>.num{border-bottom:1.5px solid currentColor;padding:0 .25em}
@@ -502,7 +503,7 @@ function fill(out){
   if(stripped($('#pbody').innerHTML))newDoc(); // keep the old paper in the archive
   const h=out.header||{};
   const def=LS.get('hdef',{});
-  document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(k!=='student'&&typeof h[k]==='string'&&h[k].trim()){el.textContent=h[k].trim();if(GLOBAL_H.includes(k))def[k]=h[k].trim()}});
+  document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(k!=='student'&&typeof h[k]==='string'&&h[k].trim()){const v=h[k].trim();el.textContent=HLBL[k]&&!/[:：]/.test(v)?HLBL[k]+v:v;if(GLOBAL_H.includes(k))def[k]=h[k].trim()}});
   LS.set('hdef',def);
   if(out.foot)$('.pfoot').textContent=out.foot;
   $('#pbody').innerHTML=clean(out.html||'');
@@ -525,19 +526,22 @@ function save(){
   if(!stripped(body)&&!stripped(foot)){if(d){list.splice(list.indexOf(d),1);LS.set('docs',list)}return} // empty papers are not kept
   if(!d){curId=curId||Date.now().toString(36);LS.set('cur',curId);d={id:curId};list.unshift(d)}
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>h[el.dataset.k]=el.innerHTML);
-  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,dir:$('#paper').dir||'rtl',t:Date.now()});
+  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,dir:$('#paper').dir||'rtl',t:Date.now()});
   try{LS.set('docs',list)}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
 }
 function show(d){
   curId=d?d.id:'';LS.set('cur',curId);
   $('#pbody').innerHTML=d?clean(d.body||''):'';$('.pfoot').innerHTML=d?clean(d.foot||''):'';
   $('#docName').value=d?.name||'';$('#docName').placeholder=autoName()||'مثلاً: فيزياء - الثالث - نصف السنة';
-  const h=d?.h||{},def=LS.get('hdef',{});
+  const h=d?.h||{},def=LS.get('hdef',{}),v2=d?.hv===2;
   document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;
-    el.innerHTML=h[k]!=null?clean(h[k]):GLOBAL_H.includes(k)?esc(def[k]||''):k==='student'?'اسم الطالب: ................................':''});
+    el.innerHTML=(v2||stripped(h[k]||''))&&h[k]!=null?clean(h[k]):esc(def[k]||HDEF[k]||'')});
   setDir(d?.dir||'rtl');
 }
 const GLOBAL_H=['ministry','dir2','school']; // remembered for every new paper
+const HDEF={ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في ...',school:'مدرسة ...',title:'امتحان ...',
+  subject:'المادة:\u00a0',grade:'الصف والشعبة:\u00a0',date:'التاريخ:\u00a0',time:'الوقت:\u00a0',student:'اسم الطالب: ................................'};
+const HLBL={subject:'المادة: ',grade:'الصف: ',date:'التاريخ: ',time:'الوقت: '};
 document.querySelectorAll('#phead .f[data-k]').forEach(el=>el.addEventListener('input',()=>{
   if(GLOBAL_H.includes(el.dataset.k)){const def=LS.get('hdef',{});def[el.dataset.k]=el.textContent.trim();LS.set('hdef',def)}}));
 function setDir(d){$('#paper').dir=d;$('#dirBtn').textContent=d==='ltr'?'⇄ عربي':'⇄ English';$('#dirBtn').classList.toggle('on',d==='ltr')}
