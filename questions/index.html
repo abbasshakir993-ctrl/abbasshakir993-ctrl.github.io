@@ -122,9 +122,11 @@ main{padding:16px}
     <div class="row">
       <button class="btn k" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg>صوّر</button>
       <button class="btn" id="galBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>من المعرض</button>
+      <button class="btn" id="pdfBtn" style="flex-basis:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8M8 17h5"/></svg>ملف PDF ← Word</button>
     </div>
     <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
     <input type="file" id="galIn" accept="image/*" multiple hidden>
+    <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
     <p class="hint">إذا الأسئلة بأكثر من صفحة صوّرها كلها بالترتيب. صوّر الورقة من فوق وبضوء زين.</p>
     <div class="thumbs" id="thumbs"></div>
     <div class="row" style="margin-top:12px">
@@ -257,6 +259,38 @@ $('#camBtn').onclick=()=>$('#camIn').click();
 $('#galBtn').onclick=()=>$('#galIn').click();
 $('#camIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#galIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#pdfBtn').onclick=()=>$('#pdfIn').click();
+$('#pdfIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addPdf(f)};
+
+/* ---------- PDF -> page pictures (then read like photos, then Word) ---------- */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
+let pdfjsP;
+const loadPdfjs=()=>pdfjsP||(pdfjsP=import(PDFJS+'build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.mjs';return m}).catch(e=>{pdfjsP=null;throw new Error('ما كدرت أحمّل قارئ PDF. تأكد من النت.')}));
+async function addPdf(file){
+  const MAXP=20;
+  try{
+    status('دا أفتح ملف PDF…',{pct:.02});
+    const lib=await loadPdfjs();
+    const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/',wasmUrl:PDFJS+'wasm/',iccUrl:PDFJS+'iccs/'}).promise;
+    const n=Math.min(doc.numPages,MAXP);
+    if(stripped($('#pbody').innerHTML)||photos.length){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[]}
+    for(let i=1;i<=n;i++){
+      status(`دا أجهّز صفحة ${i} من ${n}…`,{pct:i/n});
+      const page=await doc.getPage(i),v1=page.getViewport({scale:1});
+      const vp=page.getViewport({scale:Math.min(3,2400/Math.max(v1.width,v1.height))});
+      const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      await page.render({canvas:c,canvasContext:g,viewport:vp}).promise;
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+      photos.push({blob,url:URL.createObjectURL(blob)});page.cleanup();
+    }
+    doc.loadingTask?.destroy?.();drawThumbs();
+    status((doc.numPages>MAXP?`الملف بيه ${doc.numPages} صفحة، أخذت أول ${MAXP} بس.\n`:'')+`انضافت ${n} ${n===1?'صفحة':'صفحات'} من PDF. دا أحوّلها لنص…`);
+    pdfAfter=true;
+    $('#readBtn').click(); // read it now; when it is done, press «تحميل Word»
+  }catch(e){status(e.message||'ما كدرت أفتح ملف PDF.',{err:true})}
+}
+let pdfAfter=false;
 
 /* ---------- safe HTML ---------- */
 const OK=new Set(['H2','H3','P','B','STRONG','U','I','EM','OL','UL','LI','TABLE','THEAD','TBODY','TR','TD','TH','BR','DIV','SPAN','SUP','SUB']);
@@ -369,7 +403,8 @@ $('#readBtn').onclick=async()=>{
     }else out=await readFree();
     fill(out);
     if(out.free)status('خلصت بالقراءة المجانية. إذا النص طلع غلط أو كلام غريب، فالورقة بخط اليد وتحتاج مفتاح Gemini ⚙ حتى تنقرا صح.',{err:true});
-    else status('خلصت ✓ راجع الورقة تحت وعدّل إذا اكو غلط، بعدين اضغط طباعة.');
+    else status(pdfAfter?'خلصت ✓ راجع الورقة تحت وعدّل إذا اكو غلط، بعدين اضغط «تحميل Word».':'خلصت ✓ راجع الورقة تحت وعدّل إذا اكو غلط، بعدين اضغط طباعة.');
+    pdfAfter=false;
     $('#paperCard').scrollIntoView({behavior:'smooth'});
   }catch(e){status(e.message||'صار خطأ، جرب مرة ثانية.',{err:true})}
   btn.disabled=!photos.length;
