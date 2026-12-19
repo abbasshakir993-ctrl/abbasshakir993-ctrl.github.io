@@ -90,6 +90,33 @@ main{padding:16px}
 .phead .hmid img{max-height:70px;max-width:110px}
 .phead [data-k=title]{font-weight:700;font-size:1.1em}
 .phead .hname{grid-column:1/-1;margin-top:6px}
+.phead.hs2{border:2px solid #000;border-radius:6px;padding:8px 12px}
+.phead.hs3{grid-template-columns:1fr;text-align:center;border-bottom:4px double #000}
+.phead.hs3 .hcol{align-items:center}
+.phead.hs3 .hl{flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;text-align:start;border-top:1px solid #000;padding-top:4px;margin-top:4px}
+.phead.hs3 .hname{text-align:start;margin-top:2px}
+.phead.hs4{gap:0;border:2px solid #000;padding:0}
+.phead.hs4>*{border:1px solid #000;padding:4px 8px;align-self:stretch;justify-content:center}
+.phead.hs4 .hname{margin-top:0}
+.phead:not(.hs5) .only5{display:none}
+.phead.hs5{border-bottom:2px dashed #000}
+.phead.hs5 .hnote{grid-column:1/-1;font-weight:700;margin-top:4px}
+.paper.frame{border:5px double #000;padding:20px 22px}
+.paper.frame #pbody .q:not(:first-child){border-top:1.5px solid #000;padding-top:.4em;margin-top:.7em}
+.mini.m5{border:3px double var(--ink);border-bottom-style:double;padding:5px;background:repeating-linear-gradient(transparent 0 30px,var(--ink) 30px 31px),#fff}
+.hsOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hsOpt{border:2px solid var(--line);border-radius:12px;background:var(--soft);padding:8px;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:stretch;font-weight:600;min-height:44px}
+.hsOpt.on{border-color:#e8c22e;background:#fffbe6}
+.mini{display:grid;grid-template-columns:1fr .7fr 1fr;gap:4px;padding:6px;height:46px;background:#fff;border-radius:4px}
+.mini i{background:#c9cbc4;border-radius:2px}
+.mini.m1{border-bottom:3px solid var(--ink)}
+.mini.m2{border:2px solid var(--ink)}
+.mini.m3{grid-template-columns:1fr;border-bottom:4px double var(--ink);gap:3px;padding:4px 18px}
+.mini.m4{gap:0;padding:0;border:2px solid var(--ink)}
+.mini.m4 i{border:1px solid var(--ink);border-radius:0;background:#eceee8}
+.sheet h3{font-size:15px;margin:16px 0 8px}
+.sw{display:flex!important;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;margin:0!important}
+.sw input{width:22px;height:22px;min-height:0}
 .paper.nohead .phead{display:none}
 @media screen{.phead .f{border-bottom:1px dashed #c9cbc4;min-width:3em}.phead .f:focus{border-bottom-color:#e8c22e}}
 /* maths */
@@ -126,6 +153,8 @@ main{padding:16px}
   .app,main,.paperWrap{padding:0;margin:0;background:none;max-width:none}
   .paper{box-shadow:none;padding:0;max-width:none;min-height:0}
   .f:empty::before{content:""}
+  .paper.frame{border:none!important;padding:0 5mm!important}
+  .paper.frame::after{content:"";position:fixed;inset:0;border:5px double #000;pointer-events:none}
   .f:focus,#pbody:focus{background:none}
   #pbody{min-height:0}
 }
@@ -207,7 +236,7 @@ main{padding:16px}
             <span class="f" contenteditable data-k="dir2" data-ph="المديرية العامة للتربية في ..."></span>
             <span class="f" contenteditable data-k="school" data-ph="اسم المدرسة"></span>
           </div>
-          <div class="hmid"><img id="plogo" alt="" hidden><span class="f" contenteditable data-k="title" data-ph="امتحان نصف السنة"></span></div>
+          <div class="hmid"><span class="f only5" contenteditable data-k="basm" data-ph="بسمه تعالى"></span><img id="plogo" alt="" hidden><span class="f" contenteditable data-k="title" data-ph="امتحان نصف السنة"></span><span class="f only5" contenteditable data-k="year" data-ph="للعام الدراسي"></span></div>
           <div class="hcol hl">
             <span class="f" contenteditable data-k="subject" data-ph="المادة:"></span>
             <span class="f" contenteditable data-k="grade" data-ph="الصف والشعبة:"></span>
@@ -215,6 +244,7 @@ main{padding:16px}
             <span class="f" contenteditable data-k="time" data-ph="الوقت:"></span>
           </div>
           <div class="hname"><span class="f" contenteditable data-k="student" data-ph="اسم الطالب:"></span></div>
+          <div class="hnote only5"><span class="f" contenteditable data-k="note" data-ph="ملاحظة /"></span></div>
         </div>
         <div id="pbody" contenteditable></div>
         <div class="pfoot f" contenteditable data-k="foot" data-ph="مع تمنياتنا لكم بالنجاح"></div>
@@ -241,14 +271,6 @@ main{padding:16px}
       <li>اضغط Create API key وانسخه.</li>
       <li>الصقه هنا واضغط حفظ. يبقى محفوظ بس بتلفونك.</li>
     </ol>
-    <label>شعار الترويسة (اختياري)</label>
-    <div class="row" style="align-items:center">
-      <img id="logoPrev" alt="الشعار" style="max-height:56px;max-width:90px" hidden>
-      <button class="btn" id="logoBtn" type="button">اختار صورة الشعار</button>
-      <button class="btn" id="logoDel" type="button" hidden>شيل الشعار</button>
-    </div>
-    <input type="file" id="logoIn" accept="image/*" hidden>
-    <p class="hint">يطلع بنص الترويسة. شغّل الترويسة من زر 🏫 فوق الورقة.</p>
     <div class="row" style="margin-top:14px">
       <button class="btn y" id="saveSet">حفظ</button>
       <button class="btn" id="closeSet">إلغاء</button>
@@ -277,6 +299,32 @@ main{padding:16px}
       <button class="btn" data-go="free">الورقة مطبوعة، اقرأها بدون مفتاح</button>
       <button class="btn" data-go="">إلغاء</button>
     </div>
+  </div>
+</div>
+<div class="sheetBg" id="headSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="الترويسة">
+    <h2>🏫 الترويسة</h2>
+    <label class="sw"><input type="checkbox" id="hdrOn"> اظهر الترويسة بأعلى الورقة</label>
+    <h3>شكل الترويسة</h3>
+    <div class="hsOpts" id="hsOpts">
+      <button class="hsOpt" data-hs="1" type="button"><span class="mini m1"><i></i><i></i><i></i></span>خط تحتها</button>
+      <button class="hsOpt" data-hs="2" type="button"><span class="mini m2"><i></i><i></i><i></i></span>داخل مربع</button>
+      <button class="hsOpt" data-hs="3" type="button"><span class="mini m3"><i></i><i></i><i></i></span>بالنص</button>
+      <button class="hsOpt" data-hs="4" type="button"><span class="mini m4"><i></i><i></i><i></i></span>جدول</button>
+      <button class="hsOpt" data-hs="5" type="button" style="grid-column:1/-1"><span class="mini m5"><i></i><i></i><i></i></span>إطار للصفحة كلها (نموذج المدارس)</button>
+    </div>
+    <h3>القوالب المحفوظة</h3>
+    <p class="hint" style="margin:-4px 0 8px">احفظ الترويسة الحالية باسم (مثلاً «متوسطة النور - فيزياء»)، وبعدين اختارها بضغطة لأي ورقة.</p>
+    <ul class="arch" id="tplList"></ul>
+    <button class="btn" id="tplSave" type="button" style="width:100%">+ احفظ الترويسة الحالية كقالب</button>
+    <h3>الشعار (اختياري)</h3>
+    <div class="row" style="align-items:center">
+      <img id="logoPrev" alt="الشعار" style="max-height:56px;max-width:90px" hidden>
+      <button class="btn" id="logoBtn" type="button">اختار صورة الشعار</button>
+      <button class="btn" id="logoDel" type="button" hidden>شيل الشعار</button>
+    </div>
+    <input type="file" id="logoIn" accept="image/*" hidden>
+    <div class="row" style="margin-top:16px"><button class="btn k" id="closeHead" type="button">تمام</button></div>
   </div>
 </div>
 <div class="sheetBg" id="archSheet" hidden>
@@ -400,7 +448,7 @@ ${$('#gNote').value.trim()?'- ملاحظات المدرس: '+$('#gNote').value.t
 أرجع JSON فقط بهذا الشكل:
 {"dir":"rtl","header":{},"html":"","foot":""}
 - dir: "ltr" إذا الورقة بالإنكليزي (مثل امتحان مادة اللغة الإنكليزية)، وإلا "rtl".
-`+(hdr?`- header: معلومات رأس الورقة إن وجدت بالصور، بهذه المفاتيح: ministry (الوزارة)، dir2 (المديرية)، school (المدرسة)، title (عنوان الامتحان مثل امتحان نصف السنة)، subject (المادة)، grade (الصف والشعبة)، date، time. لا تكرر هذه المعلومات في html. اترك المفتاح فارغاً إذا غير موجود.
+`+(hdr?`- header: معلومات رأس الورقة إن وجدت بالصور، بهذه المفاتيح: ministry (الوزارة)، dir2 (المديرية)، school (المدرسة)، title (عنوان الامتحان مثل أسئلة امتحان نهاية السنة)، year (العام الدراسي والدور)، subject (المادة)، grade (الصف والشعبة)، date، time، note (سطر الملاحظة مثل: ملاحظة / الإجابة عن جميع الأسئلة). لا تكرر هذه المعلومات في html. اترك المفتاح فارغاً إذا غير موجود.
 `:`- header: اتركه {}. إذا بأعلى الورقة معلومات (اسم المدرسة، المادة، الصف، التاريخ...) اكتبها أسطر <p> عادية بأول html كما هي.
 `)+`- html: الورقة بـ HTML بسيط فقط: <p class="q"> لسطر عنوان كل سؤال (مثل س١: ...)، <p> للفروع والنصوص، <ol>/<li> للخيارات المرقمة، <table> للجداول، <b> و<u> عند الحاجة. الفراغات المطلوب ملؤها اكتبها نقاطاً ......... . لا تضع أي style أو صور.
 - الرياضيات والفيزياء: الكسر <span class="frac"><span class="num">البسط</span><span class="den">المقام</span></span>، الجذر التربيعي <span class="sqrt">ما تحت الجذر</span>، الأسس <sup> والأدلة السفلية <sub>، والرموز تكتبها كما هي (× ÷ ± π ≤ ≥ ≠ ≈ ∞ ° Δ θ α μ Ω).
@@ -526,7 +574,7 @@ function save(){
   if(!stripped(body)&&!stripped(foot)){if(d){list.splice(list.indexOf(d),1);LS.set('docs',list)}return} // empty papers are not kept
   if(!d){curId=curId||Date.now().toString(36);LS.set('cur',curId);d={id:curId};list.unshift(d)}
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>h[el.dataset.k]=el.innerHTML);
-  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,dir:$('#paper').dir||'rtl',t:Date.now()});
+  Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),dir:$('#paper').dir||'rtl',t:Date.now()});
   try{LS.set('docs',list)}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
 }
 function show(d){
@@ -536,16 +584,18 @@ function show(d){
   const h=d?.h||{},def=LS.get('hdef',{}),v2=d?.hv===2;
   document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;
     el.innerHTML=(v2||stripped(h[k]||''))&&h[k]!=null?clean(h[k]):esc(def[k]||HDEF[k]||'')});
-  setDir(d?.dir||'rtl');
+  setDir(d?.dir||'rtl');setHs(d?.hs||LS.get('hsDef',1));
 }
 const GLOBAL_H=['ministry','dir2','school']; // remembered for every new paper
-const HDEF={ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في ...',school:'مدرسة ...',title:'امتحان ...',
+const HDEF={basm:'بسمه تعالى',year:'للعام الدراسي ٢٠٢٦ - ٢٠٢٧ الدور الأول',note:'ملاحظة / الإجابة عن جميع الأسئلة',ministry:'جمهورية العراق - وزارة التربية',dir2:'المديرية العامة للتربية في ...',school:'مدرسة ...',title:'امتحان ...',
   subject:'المادة:\u00a0',grade:'الصف والشعبة:\u00a0',date:'التاريخ:\u00a0',time:'الوقت:\u00a0',student:'اسم الطالب: ................................'};
 const HLBL={subject:'المادة: ',grade:'الصف: ',date:'التاريخ: ',time:'الوقت: '};
 document.querySelectorAll('#phead .f[data-k]').forEach(el=>el.addEventListener('input',()=>{
   if(GLOBAL_H.includes(el.dataset.k)){const def=LS.get('hdef',{});def[el.dataset.k]=el.textContent.trim();LS.set('hdef',def)}}));
 function setDir(d){$('#paper').dir=d;$('#dirBtn').textContent=d==='ltr'?'⇄ عربي':'⇄ English';$('#dirBtn').classList.toggle('on',d==='ltr')}
-function applyHead(){const on=hdrOn(),lg=LS.get('logo',null);$('#paper').classList.toggle('nohead',!on);$('#headBtn').classList.toggle('on',on);
+const curHs=()=>+(($('#phead').className.match(/hs(\d)/)||[])[1]||1);
+function setHs(n){n=[1,2,3,4,5].includes(+n)?+n:1;$('#phead').className='phead hs'+n;$('#paper').classList.toggle('frame',n===5&&hdrOn());document.querySelectorAll('.hsOpt').forEach(b=>b.classList.toggle('on',+b.dataset.hs===n))}
+function applyHead(){const on=hdrOn(),lg=LS.get('logo',null);$('#paper').classList.toggle('nohead',!on);$('#paper').classList.toggle('frame',on&&curHs()===5);$('#headBtn').classList.toggle('on',on);
   $('#plogo').hidden=!lg;if(lg)$('#plogo').src=lg.src;}
 function newDoc(){save();show(null)}
 function load(){
@@ -603,7 +653,7 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='under')document.execCommand('underline');
   if(c==='clear'){newDoc();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs();status('');toast('ورقة جديدة ✓ القديمة محفوظة بالأرشيف 📁');document.querySelector('main').scrollIntoView({behavior:'smooth'})}
   if(c==='arch'){save();drawArch();$('#archSheet').hidden=false}
-  if(c==='head'){LS.set('hdr',!hdrOn());applyHead();toast(hdrOn()?'الترويسة شغالة ✓ اكتب بيها بالضغط عليها':'الترويسة مطفية')}
+  if(c==='head')openHead()
   if(c==='dir'){setDir($('#paper').dir==='ltr'?'rtl':'ltr');save()}
   if(c==='math'){$('#mathbar').hidden=!$('#mathbar').hidden;$('#mathBtn').classList.toggle('on',!$('#mathbar').hidden)}
   if(c==='preview'){document.activeElement?.blur();save();openPreview()}
@@ -635,7 +685,8 @@ function docxXml(){
   const sz=Math.round(fs*1.5); // px -> half-points
   const line=Math.round(240*lh/1.25);
   const rtl=$('#paper').dir!=='ltr',BI=rtl?'<w:bidi/>':'';
-  const pPr=(extra='')=>`<w:pPr>${BI}<w:spacing w:before="0" w:after="60" w:line="${line}" w:lineRule="auto"/>${extra}</w:pPr>`;
+  const pPr=(extra='')=>{const bd=(extra.match(/<w:pBdr>.*?<\/w:pBdr>/)||[''])[0]; // OOXML order: pBdr, bidi, spacing, ind, jc
+    return `<w:pPr>${bd}${BI}<w:spacing w:before="0" w:after="60" w:line="${line}" w:lineRule="auto"/>${extra.replace(bd,'')}</w:pPr>`};
   const rpr=f=>`<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${f.b?'<w:b/><w:bCs/>':''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
   const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹','+':'⁺','-':'⁻','−':'⁻','=':'⁼','(':'⁽',')':'⁾',n:'ⁿ',x:'ˣ'},SUB={0:'₀',1:'₁',2:'₂',3:'₃',4:'₄',5:'₅',6:'₆',7:'₇',8:'₈',9:'₉','+':'₊','-':'₋','=':'₌','(':'₍',')':'₎'};
   const conv=(t,map)=>[...t].every(ch=>map[ch])?[...t].map(ch=>map[ch]).join(''):null;
@@ -650,7 +701,7 @@ function docxXml(){
       o+=u?mr(u,f):(c.tagName==='SUP'?`<m:sSup><m:e></m:e><m:sup>${omml(c,f)}</m:sup></m:sSup>`:`<m:sSub><m:e></m:e><m:sub>${omml(c,f)}</m:sub></m:sSub>`);return}
     o+=omml(c,{...f,b:f.b||c.tagName==='B'||c.tagName==='STRONG'})});return o}
   const run=(t,f)=>{if(!t)return '';const ar=/[\u0600-\u06FF]/.test(t);
-    const pr=`<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${f.b?'<w:b/><w:bCs/>':''}${f.i?'<w:i/><w:iCs/>':''}${f.u?'<w:u w:val="single"/>':''}${f.sup?'<w:vertAlign w:val="superscript"/>':f.sub?'<w:vertAlign w:val="subscript"/>':''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${ar?'<w:rtl/>':''}`;
+    const pr=`<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${f.b?'<w:b/><w:bCs/>':''}${f.i?'<w:i/><w:iCs/>':''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>${f.u?'<w:u w:val="single"/>':''}${f.sup?'<w:vertAlign w:val="superscript"/>':f.sub?'<w:vertAlign w:val="subscript"/>':''}${ar?'<w:rtl/>':''}`;
     return `<w:r><w:rPr>${pr}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`};
   const runs=(node,f)=>{let o='';node.childNodes.forEach(c=>{
     if(c.nodeType===3){o+=run(c.textContent.replace(/\s+/g,' '),f);return}
@@ -660,6 +711,8 @@ function docxXml(){
     o+=runs(c,{...f,b:f.b||t==='B'||t==='STRONG'||c.classList.contains('q'),i:f.i||t==='I'||t==='EM',u:f.u||t==='U',sup:f.sup||t==='SUP',sub:f.sub||t==='SUB'})});return o};
   const para=(node,f={},extra='',prefix='')=>`<w:p>${pPr(extra)}${prefix?run(prefix,f):''}${runs(node,f)}</w:p>`;
   const BLOCK=/^(P|DIV|H2|H3|OL|UL|TABLE|LI)$/;
+  const framed=$('#paper').classList.contains('frame');let qn=0;
+  const qLine=c=>framed&&c.classList.contains('q')&&qn++>0?'<w:pBdr><w:top w:val="single" w:sz="8" w:space="4" w:color="000000"/></w:pBdr>':'';
   function blocks(node,f={}){let o='',inl=document.createElement('span');
     const flush=()=>{if(inl.textContent.trim()||inl.querySelector('br'))o+=para(inl,f);inl=document.createElement('span')};
     [...node.childNodes].forEach(c=>{
@@ -676,24 +729,40 @@ function docxXml(){
         o+='</w:tbl><w:p/>';
       }
       else if(c.querySelector('p,div,ol,ul,table,h2,h3'))o+=blocks(c,{...f,b:f.b||c.classList.contains('q')});
-      else o+=para(c,{...f,b:f.b||c.classList.contains('q')});
+      else o+=para(c,{...f,b:f.b||c.classList.contains('q')},qLine(c));
     });flush();return o}
   let body='';
   if(hdrOn()){ // the official header: a borderless 3-column table, the student line, then a rule
     const hv=k=>($('#phead [data-k='+k+']')?.textContent||'').trim();
     const col=(keys,f={})=>keys.map(hv).filter(Boolean).map(t=>`<w:p>${pPr()}${run(t,f)}</w:p>`).join('')||'<w:p/>';
     const lg=LS.get('logo',null);let mid='';
+    if(curHs()===5&&hv('basm'))mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(hv('basm'),{b:true})}</w:p>`;
     if(lg){const cy=640080,cx=Math.round(cy*lg.w/lg.h);
       mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="logo"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="logo.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`}
     if(hv('title'))mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(hv('title'),{b:true})}</w:p>`;
-    const cell=x=>`<w:tc><w:tcPr><w:vAlign w:val="center"/></w:tcPr>${x}</w:tc>`;
-    body+=`<w:tbl><w:tblPr>${rtl?'<w:bidiVisual/>':''}<w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="3800"/><w:gridCol w:w="2900"/><w:gridCol w:w="3800"/></w:tblGrid><w:tr>${cell(col(['ministry','dir2','school']))}${cell(mid||'<w:p/>')}${cell(col(['subject','grade','date','time']))}</w:tr></w:tbl>`;
-    body+=`<w:p>${pPr('<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}${run(hv('student'),{})}</w:p>`;
+    if(curHs()===5&&hv('year'))mid+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(hv('year'),{b:true})}</w:p>`;
+    const cell=(x,span)=>`<w:tc><w:tcPr>${span?`<w:gridSpan w:val="${span}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${x}</w:tc>`;
+    const hs=curHs(),bd=v=>`<w:top ${v}/><w:start ${v}/><w:bottom ${v}/><w:end ${v}/>`,S12='w:val="single" w:sz="12" w:space="0" w:color="000000"',S6='w:val="single" w:sz="6" w:space="0" w:color="000000"';
+    const tbl=(borders,rows,grid)=>`<w:tbl><w:tblPr>${rtl?'<w:bidiVisual/>':''}<w:tblW w:w="5000" w:type="pct"/>${borders?`<w:tblBorders>${borders}</w:tblBorders>`:''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`;
+    const nameP=extra=>`<w:p>${pPr(extra)}${run(hv('student'),{})}</w:p>`;
+    const main=`<w:tr>${cell(col(['ministry','dir2','school']))}${cell(mid||'<w:p/>')}${cell(col(['subject','grade','date','time']))}</w:tr>`,G=[3800,2900,3800];
+    if(hs===2)body+=tbl(bd(S12),main+`<w:tr>${cell(nameP(),3)}</w:tr>`,G)+'<w:p/>';
+    else if(hs===4)body+=tbl(bd(S12)+`<w:insideH ${S6}/><w:insideV ${S6}/>`,main+`<w:tr>${cell(nameP(),3)}</w:tr>`,G)+'<w:p/>';
+    else if(hs===3){
+      body+=['ministry','dir2','school'].map(hv).filter(Boolean).map(t=>`<w:p>${pPr('<w:jc w:val="center"/>')}${run(t,{})}</w:p>`).join('')+mid;
+      const info=['subject','grade','date','time'].map(hv);
+      body+=tbl(`<w:top ${S6}/>`,`<w:tr>${info.map(t=>cell(`<w:p>${pPr()}${run(t,{})}</w:p>`)).join('')}</w:tr>`,[2625,2625,2625,2625]);
+      body+=nameP('<w:pBdr><w:bottom w:val="double" w:sz="6" w:space="4" w:color="000000"/></w:pBdr>');
+    }
+    else if(hs===5){body+=tbl('',main,G);
+      const rows=[hv('student'),hv('note')].filter(Boolean);
+      body+=rows.map((t,i)=>`<w:p>${pPr(i===rows.length-1?'<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>':'')}${run(t,{b:t===hv('note')})}</w:p>`).join('')||`<w:p>${pPr('<w:pBdr><w:bottom w:val="dashed" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}</w:p>`}
+    else{body+=tbl('',main,G);body+=nameP('<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="4" w:color="000000"/></w:pBdr>')}
   }
   body+=blocks($('#pbody'));
   const foot=$('.pfoot').textContent.trim();
   if(foot)body+=`<w:p>${pPr('<w:jc w:val="center"/>')}${run(foot,{b:true})}</w:p>`;
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body||'<w:p/>'}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="680" w:right="680" w:bottom="680" w:left="680" w:header="0" w:footer="0" w:gutter="0"/>${BI}</w:sectPr></w:body></w:document>`;
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body||'<w:p/>'}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="680" w:right="680" w:bottom="680" w:left="680" w:header="0" w:footer="0" w:gutter="0"/>${$('#paper').classList.contains('frame')?'<w:pgBorders w:offsetFrom="page">'+['top','left','bottom','right'].map(x=>`<w:${x} w:val="double" w:sz="12" w:space="18" w:color="000000"/>`).join('')+'</w:pgBorders>':''}${BI}</w:sectPr></w:body></w:document>`;
 }
 function downloadWord(){
   if(!stripped($('#pbody').innerHTML))throw new Error('الورقة فارغة');
@@ -726,22 +795,25 @@ async function amiriCss(){ // the paper font, inlined so the picture keeps it
 async function paperPages(){
   const W=794,H=1123,M=45,CH=H-2*M; // A4 at 96dpi, 12mm margins
   const host=document.createElement('div');host.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}px`;
+  const framed=$('#paper').classList.contains('frame');
   const pp=$('#paper').cloneNode(true);pp.removeAttribute('id');
-  pp.style.cssText=`width:${W}px;max-width:none;min-height:0;margin:0;padding:0 ${M}px;box-shadow:none;--fs:${fs}px;--lh:${lh}`;
+  pp.style.cssText=`width:${W}px;max-width:none;min-height:0;margin:0;padding:0 ${M}px;border:none;box-shadow:none;--fs:${fs}px;--lh:${lh}`;
   pp.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
   pp.querySelectorAll('.f:empty,.pfoot:empty').forEach(e=>e.remove());
   const b=pp.querySelector('#pbody');if(b){b.removeAttribute('id');b.className='pbody';b.style.minHeight='0'}
-  host.appendChild(pp);document.body.appendChild(host);
+  // the copy's body is .pbody, not #pbody: measure it with the same rules the picture gets
+  const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/#pbody/g,'.pbody')+(await amiriCss());
+  const st=document.createElement('style');st.textContent=css.replace(/@import[^;]*;/g,'');host.append(st,pp);document.body.appendChild(host);
   try{
     await document.fonts.ready;
     // page breaks fall between lines, never through one
     const top0=pp.getBoundingClientRect().top,total=Math.ceil(pp.scrollHeight);
-    const els=[...pp.querySelectorAll('p,li,tr,h2,h3,.pfoot')].map(e=>{const r=e.getBoundingClientRect();return{t:r.top-top0,b:r.bottom-top0}}).sort((a,b)=>a.t-b.t);
-    const cuts=[0];let start=0;
-    for(const e of els){if(e.b-start>CH){const cut=e.t>start+20?e.t-3:start+CH;cuts.push(cut);start=cut;while(e.b-start>CH){start+=CH;cuts.push(start)}}}
+    // a line's box: fractions and roots can stick out above or below it
+    const els=[...pp.querySelectorAll('p,li,tr,h2,h3,.pfoot,.phead')].map(e=>{let t=Infinity,b=-Infinity;[e,...e.querySelectorAll('.frac,.sqrt,sup,sub,img')].forEach(x=>{const r=x.getBoundingClientRect();t=Math.min(t,r.top);b=Math.max(b,r.bottom)});return{t:t-top0,b:b-top0}}).sort((a,b)=>a.t-b.t);
+    const cuts=[0];let start=0,lastB=0;
+    for(const e of els){if(e.b-start>CH){const gap=Math.max(lastB,start)+1;const cut=e.t>start+20?Math.min(e.t-1,Math.max(gap,e.t-12)):start+CH;cuts.push(cut);start=cut;while(e.b-start>CH){start+=CH;cuts.push(start)}}lastB=Math.max(lastB,e.b)}
     cuts.push(total);
     // paper -> SVG -> canvas
-    const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/#pbody/g,'.pbody')+(await amiriCss());
     const xhtml=new XMLSerializer().serializeToString(pp);
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${total}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" lang="ar"><style>${css.replace(/]]>/g,'')}</style>${xhtml}</div></foreignObject></svg>`;
     const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
@@ -752,7 +824,8 @@ async function paperPages(){
     for(let i=0;i<cuts.length-1;i++){
       const c=document.createElement('canvas');c.width=Math.round(W*S);c.height=Math.round(H*S);
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(S,S);
-      g.beginPath();g.rect(0,M,W,cuts[i+1]-cuts[i]);g.clip();g.drawImage(img,0,M-cuts[i]);
+      g.save();g.beginPath();g.rect(0,M,W,cuts[i+1]-cuts[i]);g.clip();g.drawImage(img,0,M-cuts[i]);g.restore();
+      if(framed){g.strokeStyle='#000';g.lineWidth=2.5;g.strokeRect(18,18,W-36,H-36);g.lineWidth=1;g.strokeRect(24,24,W-48,H-48)}
       out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)));
     }
     return out;
@@ -823,6 +896,30 @@ $('#setSheet').onclick=e=>{if(e.target.id==='setSheet')e.target.hidden=true};
 $('#saveSet').onclick=()=>{const k=cleanKey($('#keyIn').value);if(k&&!/^AIza[\w-]{30,}$/.test(k)){toast('المفتاح لازم يبدي بـ AIza. انسخه كامل.');return}if(k!==LS.get('key',''))LS.set('model','');LS.set('key',k);LS.set('engine',$('#engSel').value);$('#setSheet').hidden=true;showEngine();toast('انحفظت ✓')};
 
 $('#bannerSet').onclick=openSet;
+/* header sheet: on/off, style, saved templates, logo */
+function openHead(){$('#hdrOn').checked=hdrOn();setHs(curHs());drawTpls();showLogo();$('#headSheet').hidden=false}
+$('#hdrOn').onchange=e=>{LS.set('hdr',e.target.checked);applyHead()};
+$('#hsOpts').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;setHs(b.dataset.hs);LS.set('hsDef',+b.dataset.hs);
+  if(!hdrOn()){LS.set('hdr',true);$('#hdrOn').checked=true;applyHead()}save()};
+$('#closeHead').onclick=()=>$('#headSheet').hidden=true;
+$('#headSheet').onclick=e=>{if(e.target.id==='headSheet')e.target.hidden=true};
+const tpls=()=>LS.get('tpls',[]);
+function drawTpls(){const l=tpls();
+  $('#tplList').innerHTML=l.length?l.map(t=>`<li><button class="open" data-tpl="${t.id}"><b>${esc(t.name)}</b><small>${esc([t.h.school,t.h.subject].filter(Boolean).join(' · ').replace(/\u00a0/g,' ').slice(0,60))}</small></button><button class="del" data-tdel="${t.id}" aria-label="حذف">🗑</button></li>`).join(''):'<li style="justify-content:center;color:var(--mute)">ماكو قوالب بعد.</li>'}
+$('#tplSave').onclick=()=>{
+  const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>{if(el.dataset.k!=='student')h[el.dataset.k]=el.textContent});
+  const name=(prompt('اسم القالب؟',[h.school,h.subject].map(x=>(x||'').replace(/^[^:]*:\s*/,'').trim()).filter(x=>x&&!/\.\.\./.test(x)).join(' - ')||'')||'').trim();if(!name)return;
+  const l=tpls();l.unshift({id:Date.now().toString(36),name,h,hs:curHs(),logo:LS.get('logo',null)});
+  try{LS.set('tpls',l)}catch{toast('الذاكرة امتلت. امسح قالب قديم');return}drawTpls();toast('انحفظ القالب ✓')};
+$('#tplList').onclick=e=>{
+  const o=e.target.closest('[data-tpl]')?.dataset.tpl,x=e.target.closest('[data-tdel]')?.dataset.tdel;
+  if(o){const t=tpls().find(t=>t.id===o);if(!t)return;
+    document.querySelectorAll('#phead .f[data-k]').forEach(el=>{const k=el.dataset.k;if(t.h[k]!=null)el.textContent=t.h[k]});
+    const def=LS.get('hdef',{});GLOBAL_H.forEach(k=>{if(t.h[k]!=null)def[k]=t.h[k]});LS.set('hdef',def);
+    if(t.logo)LS.set('logo',t.logo);else localStorage.removeItem('q_logo');
+    setHs(t.hs);LS.set('hdr',true);$('#hdrOn').checked=true;showLogo();save();toast('انطبق القالب «'+t.name+'» ✓')}
+  if(x){const t=tpls().find(t=>t.id===x);if(t&&confirm('تمسح القالب «'+t.name+'»؟')){LS.set('tpls',tpls().filter(t=>t.id!==x));drawTpls()}}
+};
 function showLogo(){const lg=LS.get('logo',null);$('#logoPrev').hidden=!lg;$('#logoDel').hidden=!lg;if(lg)$('#logoPrev').src=lg.src;applyHead()}
 $('#logoBtn').onclick=()=>$('#logoIn').click();
 $('#logoDel').onclick=()=>{localStorage.removeItem('q_logo');showLogo();toast('انشال الشعار')};
