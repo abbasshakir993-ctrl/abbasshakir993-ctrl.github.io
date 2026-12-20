@@ -68,6 +68,8 @@ main{padding:16px}
 .pfoot{text-align:center;margin-top:24px;font-weight:700;outline:none}
 .nameRow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .nameRow input{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft);min-height:44px;font-weight:600}
+#savedTag{flex:none;font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap;transition:color .25s}
+#savedTag.ok{color:#1a8f3c}
 .arch{list-style:none;margin:0;padding:0}
 .arch li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .arch li.cur{border-color:#e8c22e;background:#fffbe6}
@@ -238,9 +240,10 @@ main{padding:16px}
       <button class="btn k" data-cmd="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg>طباعة / PDF</button>
       <button class="btn y" data-cmd="word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>تحميل Word</button>
       <button class="btn y" data-cmd="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>مشاركة PDF</button>
+      <button class="btn y" data-cmd="png"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>صورة PNG</button>
     </div>
     <p class="hint" style="margin:-6px 0 10px">تكدر تعدّل أي شي بالورقة بالضغط عليه.</p>
-    <div class="nameRow"><label for="docName" style="font-weight:600;flex:none">اسم الورقة</label><input id="docName" placeholder="مثلاً: فيزياء - الثالث - نصف السنة"></div>
+    <div class="nameRow"><label for="docName" style="font-weight:600;flex:none">اسم الورقة</label><input id="docName" placeholder="مثلاً: فيزياء - الثالث - نصف السنة"><span id="savedTag" title="شغلك ينحفظ تلقائياً">💾 حفظ تلقائي</span></div>
     <div class="paperWrap">
       <div class="paper nohead" id="paper" dir="rtl">
         <div class="phead" id="phead">
@@ -625,8 +628,9 @@ function save(){
   if(!d){curId=curId||Date.now().toString(36);LS.set('cur',curId);d={id:curId};list.unshift(d)}
   const h={};document.querySelectorAll('#phead .f[data-k]').forEach(el=>h[el.dataset.k]=el.innerHTML);
   Object.assign(d,{name:$('#docName').value.trim(),body,foot,h,hv:2,hs:curHs(),ql:$('#paper').classList.contains('qlines'),note:$('#pnote').innerHTML,nt:$('#paper').classList.contains('hasnote'),nm:!$('#paper').classList.contains('noname'),dir:$('#paper').dir||'rtl',t:Date.now()});
-  try{LS.set('docs',list)}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
+  try{LS.set('docs',list);savedFlash()}catch{toast('الذاكرة امتلت. امسح أوراق قديمة من الأرشيف 📁')}
 }
+let sfT;function savedFlash(){const t=$('#savedTag');if(!t)return;t.textContent='✓ انحفظ';t.classList.add('ok');clearTimeout(sfT);sfT=setTimeout(()=>{t.textContent='💾 حفظ تلقائي';t.classList.remove('ok')},1500)}
 function show(d){
   curId=d?d.id:'';LS.set('cur',curId);
   $('#pbody').innerHTML=d?clean(d.body||''):'';$('.pfoot').innerHTML=d?clean(d.foot||''):'';
@@ -720,6 +724,7 @@ document.querySelector('.tools').onclick=e=>{
   if(c==='math'){$('#mathbar').hidden=!$('#mathbar').hidden;$('#mathBtn').classList.toggle('on',!$('#mathbar').hidden)}
   if(c==='preview'){document.activeElement?.blur();save();openPreview()}
   if(c==='share'){document.activeElement?.blur();save();sharePdf()}
+  if(c==='png'){document.activeElement?.blur();save();sharePng()}
   if(c==='word'){document.activeElement?.blur();save();try{downloadWord();toast('انحمّل ملف Word ✓')}catch(e){toast('ما كدرت أسوي ملف Word: '+e.message)}}
   if(c==='print'){document.activeElement?.blur();save();window.print()}
 };
@@ -857,7 +862,7 @@ async function amiriCss(){ // the paper font, inlined so the picture keeps it
   }catch{fontCss=''}
   return fontCss;
 }
-async function paperPages(){
+async function paperPages(type='image/jpeg',q=.9){
   const W=794,H=1123,M=45,CH=H-2*M; // A4 at 96dpi, 12mm margins
   const host=document.createElement('div');host.style.cssText=`position:fixed;left:-9999px;top:0;width:${W}px`;
   const framed=$('#paper').classList.contains('frame');
@@ -891,7 +896,7 @@ async function paperPages(){
       const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(S,S);
       g.save();g.beginPath();g.rect(0,M,W,cuts[i+1]-cuts[i]);g.clip();g.drawImage(img,0,M-cuts[i]);g.restore();
       if(framed){g.strokeStyle='#000';g.lineWidth=2.5;g.strokeRect(18,18,W-36,H-36);g.lineWidth=1;g.strokeRect(24,24,W-48,H-48)}
-      out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.9)));
+      out.push(await new Promise(r=>c.toBlob(r,type,q)));
     }
     return out;
   }finally{host.remove()}
@@ -950,6 +955,23 @@ async function sharePdf(){
       toast('هذا الجهاز ما يدعم المشاركة، فنحمّل الملف PDF ✓');
     }
   }catch(e){toast('ما كدرت أسوي PDF: '+(e.message||e))}
+  btn.disabled=false;
+}
+async function sharePng(){
+  if(!stripped($('#pbody').innerHTML)){toast('الورقة فارغة');return}
+  const btn=document.querySelector('[data-cmd=png]');btn.disabled=true;toast('دا أجهّز الصور…');
+  try{
+    const pages=await paperPages('image/png');
+    const base=(($('#docName').value||autoName()||'أسئلة').trim()).replace(/[\\/:*?"<>|]+/g,'_').slice(0,40)||'أسئلة';
+    const files=pages.map((b,i)=>new File([b],pages.length>1?`${base}-${i+1}.png`:`${base}.png`,{type:'image/png'}));
+    if(navigator.canShare?.({files})){
+      try{await navigator.share({files,title:$('#docName').value||autoName()})}
+      catch(e){if(e.name!=='AbortError')throw e}
+    }else{ // no share sheet (a computer): download the images instead
+      files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},i*300));
+      toast(files.length>1?`انحمّلت ${files.length} صور ✓`:'انحمّلت الصورة ✓');
+    }
+  }catch(e){toast('ما كدرت أسوي صور: '+(e.message||e))}
   btn.disabled=false;
 }
 
